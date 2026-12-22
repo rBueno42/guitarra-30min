@@ -1,0 +1,25 @@
+{
+  "name": "Guitarra & Violão — Ciclo de 30 Minutos",
+  "short_name": "Guitarra 30m",
+  "description": "Caderno interativo de estudos com cronômetro, metrônomo funk, calendário CAGED, histórico de BPM e mapa do braço.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#faf8f5",
+  "theme_color": "#b45309",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

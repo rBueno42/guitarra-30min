@@ -8,6 +8,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Guitarra 30m">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icon-192.png">
   <title>Caderno Interativo — Guitarra &amp; Violão (30 min/dia)</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -15,6 +17,7 @@
     body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
     .tab-active { background-color: #b45309; color: #ffffff; border-color: #b45309; }
     .step-on { background-color: #b45309; color: #ffffff; border-color: #92400e; }
+    .fb-scroll { -webkit-overflow-scrolling: touch; }
   </style>
 </head>
 <body class="bg-stone-50 text-zinc-900 min-h-screen">
@@ -24,7 +27,7 @@
       <div>
         <p class="text-xs uppercase tracking-widest text-amber-400 font-semibold">Caderno Interativo de Estudos</p>
         <h1 class="text-2xl sm:text-3xl font-bold tracking-tight mt-0.5">Guitarra &amp; Violão — Ciclo de 30 Minutos</h1>
-        <p class="text-xs sm:text-sm text-stone-300 mt-1">Capítulos por foco técnico, calendário CAGED semanal, histórico de BPM e base em Almir Chediak.</p>
+        <p class="text-xs sm:text-sm text-stone-300 mt-1">Capítulos por foco técnico, calendário CAGED, histórico de BPM, mapa do braço e base em Almir Chediak.</p>
       </div>
       <div class="flex flex-wrap items-center gap-3">
         <!-- Badge Escala da Semana -->
@@ -117,6 +120,8 @@
       <button type="button" data-tab="misto" class="tab-btn px-3.5 py-2 rounded-lg border border-stone-300 bg-white text-zinc-700 text-xs sm:text-sm font-semibold hover:bg-stone-100">3. Misto</button>
       <button type="button" data-tab="ritmo" class="tab-btn px-3.5 py-2 rounded-lg border border-stone-300 bg-white text-zinc-700 text-xs sm:text-sm font-semibold hover:bg-stone-100">4. Ritmo &amp; Groove</button>
       <button type="button" data-tab="mus" class="tab-btn px-3.5 py-2 rounded-lg border border-stone-300 bg-white text-zinc-700 text-xs sm:text-sm font-semibold hover:bg-stone-100">5. Musicalidade</button>
+      <button type="button" data-tab="fretboard" class="tab-btn px-3.5 py-2 rounded-lg border border-stone-300 bg-white text-zinc-700 text-xs sm:text-sm font-semibold hover:bg-stone-100">Mapa do Braço</button>
+      <button type="button" data-tab="chords" class="tab-btn px-3.5 py-2 rounded-lg border border-stone-300 bg-white text-zinc-700 text-xs sm:text-sm font-semibold hover:bg-stone-100">Acordes (CAGED)</button>
       <button type="button" data-tab="caged_bpm" class="tab-btn px-3.5 py-2 rounded-lg border border-stone-300 bg-white text-zinc-700 text-xs sm:text-sm font-semibold hover:bg-stone-100">Calendário CAGED &amp; BPM</button>
       <button type="button" data-tab="bib" class="tab-btn px-3.5 py-2 rounded-lg border border-stone-300 bg-white text-zinc-700 text-xs sm:text-sm font-semibold hover:bg-stone-100">Bibliografia &amp; Vídeos</button>
     </nav>
@@ -296,20 +301,87 @@
 
     const ALL_EXERCISES = Object.values(CHAPTERS).flatMap(ch => ch.exercises);
 
-    // Ciclo das 12 tonalidades maiores (começando em E maior como no exemplo de Pedro Bernardi)
+    // ===== TEORIA & MAPA DO BRAÇO =====
+    const NOTES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+    const INTERVAL_LABELS = ["T", "2m", "2M", "3m", "3M", "4J", "5d", "5J", "6m", "6M", "7m", "7M"];
+    const INTERVAL_NAMES = [
+      "Tônica (T)",
+      "Segunda menor (2m)",
+      "Segunda maior (2M)",
+      "Terça menor (3m)",
+      "Terça maior (3M)",
+      "Quarta justa (4J)",
+      "Quinta diminuta / Trítono (5d)",
+      "Quinta justa (5J)",
+      "Sexta menor (6m)",
+      "Sexta maior (6M)",
+      "Sétima menor (7m)",
+      "Sétima maior (7M)"
+    ];
+
+    const TUNING_PRESETS = {
+      standard: { label: "Padrão (E A D G B E)", strings: [4, 9, 2, 7, 11, 4] }, // 6ª -> 1ª
+      drop_d: { label: "Drop D (D A D G B E)", strings: [2, 9, 2, 7, 11, 4] },
+      eb: { label: "½ tom abaixo (Eb)", strings: [3, 8, 1, 6, 10, 3] },
+      open_g: { label: "Open G (D G D G B D)", strings: [2, 7, 2, 7, 11, 2] },
+      dadgad: { label: "DADGAD", strings: [2, 9, 2, 7, 9, 2] }
+    };
+
+    const BUILTIN_SCALES = [
+      { id: "major", name: "Escala Maior (Jônio)", intervals: [0, 2, 4, 5, 7, 9, 11], extra: [], builtin: true },
+      { id: "harm_minor", name: "Menor Harmônica", intervals: [0, 2, 3, 5, 7, 8, 11], extra: [], builtin: true },
+      { id: "mel_minor", name: "Menor Melódica", intervals: [0, 2, 3, 5, 7, 9, 11], extra: [], builtin: true },
+      { id: "penta_maj", name: "Pentatônica Maior", intervals: [0, 2, 4, 7, 9], extra: [], builtin: true },
+      { id: "penta_min", name: "Pentatônica Menor", intervals: [0, 3, 5, 7, 10], extra: [], builtin: true },
+      { id: "altered", name: "Alterada (Superlócrio)", intervals: [0, 1, 3, 4, 6, 8, 10], extra: [], builtin: true }
+    ];
+
+    // CAGED box ranges relative to the root fret on the reference string
+    // String index: 0=6ª(E), 1=5ª(A), 2=4ª(D), 3=3ª(G), 4=2ª(B), 5=1ª(e)
+    const BUILTIN_CHORDS = [
+      { id: "c_maj", name: "C", category: "CAGED Maior", shape: "C", rootIdx: 0, frets: [-1, 3, 2, 0, 1, 0], note: "Shape C aberto" },
+      { id: "a_maj", name: "A", category: "CAGED Maior", shape: "A", rootIdx: 9, frets: [-1, 0, 2, 2, 2, 0], note: "Shape A aberto" },
+      { id: "g_maj", name: "G", category: "CAGED Maior", shape: "G", rootIdx: 7, frets: [3, 2, 0, 0, 0, 3], note: "Shape G aberto" },
+      { id: "e_maj", name: "E", category: "CAGED Maior", shape: "E", rootIdx: 4, frets: [0, 2, 2, 1, 0, 0], note: "Shape E aberto" },
+      { id: "d_maj", name: "D", category: "CAGED Maior", shape: "D", rootIdx: 2, frets: [-1, -1, 0, 2, 3, 2], note: "Shape D aberto" },
+      { id: "am", name: "Am", category: "Menor", shape: "A", rootIdx: 9, frets: [-1, 0, 2, 2, 1, 0], note: "Base do groove (Cacau Santos)" },
+      { id: "em", name: "Em", category: "Menor", shape: "E", rootIdx: 4, frets: [0, 2, 2, 0, 0, 0], note: "Shape Em aberto" },
+      { id: "dm", name: "Dm", category: "Menor", shape: "D", rootIdx: 2, frets: [-1, -1, 0, 2, 3, 1], note: "Shape Dm aberto" },
+      { id: "e7_9", name: "E7(9)", category: "Funk & Sétima", shape: "C", rootIdx: 4, frets: [-1, 7, 6, 7, 7, -1], note: "Levada funk (Danilo Toledo)" },
+      { id: "e7_9_no_root", name: "E7(9) s/ fund.", category: "Funk & Sétima", shape: "C", rootIdx: 4, frets: [-1, -1, 6, 7, 7, 7], note: "Sem fundamental (terça no baixo)" },
+      { id: "c7m", name: "C7M", category: "Sétima Maior", shape: "C", rootIdx: 0, frets: [-1, 3, 2, 0, 0, 0], note: "Shape C com 7M" },
+      { id: "a7m", name: "A7M", category: "Sétima Maior", shape: "A", rootIdx: 9, frets: [-1, 0, 2, 1, 2, 0], note: "Shape A com 7M" },
+      { id: "e7m", name: "E7M", category: "Sétima Maior", shape: "E", rootIdx: 4, frets: [0, 2, 1, 1, 0, 0], note: "Shape E com 7M" },
+      { id: "am7", name: "Am7", category: "Menor", shape: "A", rootIdx: 9, frets: [-1, 0, 2, 0, 1, 0], note: "Shape Am7 aberto" },
+      { id: "em7", name: "Em7", category: "Menor", shape: "E", rootIdx: 4, frets: [0, 2, 0, 0, 0, 0], note: "Shape Em7 aberto" },
+      { id: "e7", name: "E7", category: "Funk & Sétima", shape: "E", rootIdx: 4, frets: [0, 2, 0, 1, 0, 0], note: "Dominante em E" },
+      { id: "a7", name: "A7", category: "Funk & Sétima", shape: "A", rootIdx: 9, frets: [-1, 0, 2, 0, 2, 0], note: "Dominante em A" },
+      { id: "d7", name: "D7", category: "Funk & Sétima", shape: "D", rootIdx: 2, frets: [-1, -1, 0, 2, 1, 2], note: "Dominante em D" },
+      { id: "g7", name: "G7", category: "Funk & Sétima", shape: "G", rootIdx: 7, frets: [3, 2, 0, 0, 0, 1], note: "Dominante em G" },
+      { id: "c7", name: "C7", category: "Funk & Sétima", shape: "C", rootIdx: 0, frets: [-1, 3, 2, 3, 1, 0], note: "Dominante em C" }
+    ];
+
+    const CAGED_BOXES = {
+      C: { refStr: 1, lo: -3, hi: 1 },
+      A: { refStr: 1, lo: -1, hi: 3 },
+      G: { refStr: 0, lo: -3, hi: 1 },
+      E: { refStr: 0, lo: -1, hi: 3 },
+      D: { refStr: 2, lo: -1, hi: 3 }
+    };
+
     const CAGED_CYCLE = [
-      { key: "E Maior", rel: "C#m", shapes: "E ↔ D (e C)", chords: ["E", "F#m", "G#m", "A", "B", "C#m", "D#°"], prog: "E – C#m – A – B" },
-      { key: "A Maior", rel: "F#m", shapes: "A ↔ G", chords: ["A", "Bm", "C#m", "D", "E", "F#m", "G#°"], prog: "A – F#m – D – E" },
-      { key: "D Maior", rel: "Bm", shapes: "D ↔ C", chords: ["D", "Em", "F#m", "G", "A", "Bm", "C#°"], prog: "D – Bm – G – A" },
-      { key: "G Maior", rel: "Em", shapes: "G ↔ E", chords: ["G", "Am", "Bm", "C", "D", "Em", "F#°"], prog: "G – Em – C – D" },
-      { key: "C Maior", rel: "Am", shapes: "C ↔ A", chords: ["C", "Dm", "Em", "F", "G", "Am", "B°"], prog: "C – Am – F – G" },
-      { key: "F Maior", rel: "Dm", shapes: "F (E) ↔ D", chords: ["F", "Gm", "Am", "Bb", "C", "Dm", "E°"], prog: "F – Dm – Bb – C" },
-      { key: "Bb Maior", rel: "Gm", shapes: "A ↔ G", chords: ["Bb", "Cm", "Dm", "Eb", "F", "Gm", "A°"], prog: "Bb – Gm – Eb – F" },
-      { key: "Eb Maior", rel: "Cm", shapes: "C ↔ A", chords: ["Eb", "Fm", "Gm", "Ab", "Bb", "Cm", "D°"], prog: "Eb – Cm – Ab – Bb" },
-      { key: "Ab Maior", rel: "Fm", shapes: "G ↔ E", chords: ["Ab", "Bbm", "Cm", "Db", "Eb", "Fm", "G°"], prog: "Ab – Fm – Db – Eb" },
-      { key: "Db Maior", rel: "Bbm", shapes: "C ↔ A", chords: ["Db", "Ebm", "Fm", "Gb", "Ab", "Bbm", "C°"], prog: "Db – Bbm – Gb – Ab" },
-      { key: "Gb / F# Maior", rel: "Ebm / D#m", shapes: "E ↔ D", chords: ["F#", "G#m", "A#m", "B", "C#", "D#m", "E#°"], prog: "F# – D#m – B – C#" },
-      { key: "B Maior", rel: "G#m", shapes: "A ↔ G", chords: ["B", "C#m", "D#m", "E", "F#", "G#m", "A#°"], prog: "B – G#m – E – F#" }
+      { key: "E Maior", rootIdx: 4, rel: "C#m", shapes: "E ↔ D (e C)", chords: ["E", "F#m", "G#m", "A", "B", "C#m", "D#°"], prog: "E – C#m – A – B" },
+      { key: "A Maior", rootIdx: 9, rel: "F#m", shapes: "A ↔ G", chords: ["A", "Bm", "C#m", "D", "E", "F#m", "G#°"], prog: "A – F#m – D – E" },
+      { key: "D Maior", rootIdx: 2, rel: "Bm", shapes: "D ↔ C", chords: ["D", "Em", "F#m", "G", "A", "Bm", "C#°"], prog: "D – Bm – G – A" },
+      { key: "G Maior", rootIdx: 7, rel: "Em", shapes: "G ↔ E", chords: ["G", "Am", "Bm", "C", "D", "Em", "F#°"], prog: "G – Em – C – D" },
+      { key: "C Maior", rootIdx: 0, rel: "Am", shapes: "C ↔ A", chords: ["C", "Dm", "Em", "F", "G", "Am", "B°"], prog: "C – Am – F – G" },
+      { key: "F Maior", rootIdx: 5, rel: "Dm", shapes: "F (E) ↔ D", chords: ["F", "Gm", "Am", "Bb", "C", "Dm", "E°"], prog: "F – Dm – Bb – C" },
+      { key: "Bb Maior", rootIdx: 10, rel: "Gm", shapes: "A ↔ G", chords: ["Bb", "Cm", "Dm", "Eb", "F", "Gm", "A°"], prog: "Bb – Gm – Eb – F" },
+      { key: "Eb Maior", rootIdx: 3, rel: "Cm", shapes: "C ↔ A", chords: ["Eb", "Fm", "Gm", "Ab", "Bb", "Cm", "D°"], prog: "Eb – Cm – Ab – Bb" },
+      { key: "Ab Maior", rootIdx: 8, rel: "Fm", shapes: "G ↔ E", chords: ["Ab", "Bbm", "Cm", "Db", "Eb", "Fm", "G°"], prog: "Ab – Fm – Db – Eb" },
+      { key: "Db Maior", rootIdx: 1, rel: "Bbm", shapes: "C ↔ A", chords: ["Db", "Ebm", "Fm", "Gb", "Ab", "Bbm", "C°"], prog: "Db – Bbm – Gb – Ab" },
+      { key: "Gb / F# Maior", rootIdx: 6, rel: "Ebm / D#m", shapes: "E ↔ D", chords: ["F#", "G#m", "A#m", "B", "C#", "D#m", "E#°"], prog: "F# – D#m – B – C#" },
+      { key: "B Maior", rootIdx: 11, rel: "G#m", shapes: "A ↔ G", chords: ["B", "C#m", "D#m", "E", "F#", "G#m", "A#°"], prog: "B – G#m – E – F#" }
     ];
 
     const DAY_PLANS = {
@@ -326,12 +398,14 @@
       C: [
         "10 min · Expressão: Bends nos 4 dedos (5 min) + Vibrato controlado (5 min)",
         "10 min · Braço/Repertório: Escala e terças em 2 cordas (5 min) + Trecho difícil (5 min)",
-        "10 min · Ouvido: Tirar trecho de ouvido (5 min) + Compor riff ou groove em Am (5 min)"
+        "10 min · Ouvido: Tirar trecho de ouvido (5 min) + Compor groove ou melodia em Am (5 min)"
       ]
     };
 
     const DEFAULT_GROOVE = [1,0,0,1, 0,0,1,0, 0,0,1,0, 0,1,0,0];
     const STEP_LABELS = ["1","e","&","a","2","e","&","a","3","e","&","a","4","e","&","a"];
+
+    // Estado geral
     let groove = [...DEFAULT_GROOVE];
     let currentTab = "md";
     let currentDay = "A";
@@ -341,6 +415,36 @@
     let selectedWeekOffset = 0;
     let bpmFilter = "all";
     let bpmChartInstance = null;
+
+    // Estado do Mapa do Braço
+    let fbTuningKey = "standard";
+    let fbStrings = [...TUNING_PRESETS.standard.strings]; // 6ª -> 1ª
+    let fbRoot = 4; // E
+    let fbScaleId = "major";
+    let fbViewMode = "intervals"; // "intervals" | "notes"
+    let fbRegionMode = "all"; // "all" | "window" | "C" | "A" | "G" | "E" | "D"
+    let fbWindowCenter = 7;
+    let fbExtraIntervals = []; // notas extras (cor azul)
+    let fbSelectedPos = null; // { stringIdx, fret, noteIdx, interval }
+    let customScales = []; // [{ id, name, intervals, extra, builtin: false }]
+    let showCustomBuilder = false;
+    let builderStates = [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+
+    // Estado do Dicionário de Acordes
+    let customChords = [];
+    let selectedChordId = "c_maj";
+    let chordCatFilter = "all";
+    let chordViewMode = "intervals"; // "intervals" | "notes"
+    let showChordBuilder = false;
+    let chordBuilderFrets = [-1, 3, 2, 0, 1, 0];
+
+    function getAllChords() {
+      return [...BUILTIN_CHORDS, ...customChords];
+    } // 0=off, 1=scale, 2=extra(azul)
+
+    function getAllScales() {
+      return [...BUILTIN_SCALES, ...customScales];
+    }
 
     function getMondayISO(d) {
       const date = new Date(d);
@@ -375,6 +479,10 @@
         if (s2) bpmLogs = JSON.parse(s2);
         const s3 = localStorage.getItem("guitarra_cycle_start_v1");
         if (s3) cycleStartDate = s3;
+        const s4 = localStorage.getItem("guitarra_custom_scales_v1");
+        if (s4) customScales = JSON.parse(s4);
+        const s5 = localStorage.getItem("guitarra_custom_chords_v1");
+        if (s5) customChords = JSON.parse(s5);
       } catch (e) {}
     }
 
@@ -383,6 +491,8 @@
         localStorage.setItem("guitarra_progresso_v1", JSON.stringify(completed));
         localStorage.setItem("guitarra_bpm_logs_v1", JSON.stringify(bpmLogs));
         localStorage.setItem("guitarra_cycle_start_v1", cycleStartDate);
+        localStorage.setItem("guitarra_custom_scales_v1", JSON.stringify(customScales));
+        localStorage.setItem("guitarra_custom_chords_v1", JSON.stringify(customChords));
       } catch (e) {}
     }
 
@@ -423,6 +533,422 @@
           renderGroove(currentStep);
         });
         grid.appendChild(btn);
+      });
+    }
+
+    // ===== RENDERIZAÇÃO DO MAPA DO BRAÇO =====
+    function isFretInRegion(fret) {
+      if (fbRegionMode === "all") return true;
+      if (fbRegionMode === "window") {
+        const lo = Math.max(0, fbWindowCenter - 2);
+        const hi = Math.min(15, fbWindowCenter + 2);
+        return fret >= lo && fret <= hi;
+      }
+      const box = CAGED_BOXES[fbRegionMode];
+      if (!box) return true;
+      const openNote = fbStrings[box.refStr];
+      let rootFret = (fbRoot - openNote + 12) % 12;
+      let candidates = [rootFret, rootFret + 12];
+      return candidates.some(rf => {
+        const lo = rf + box.lo;
+        const hi = rf + box.hi;
+        return fret >= Math.max(0, lo) && fret <= Math.min(15, hi);
+      });
+    }
+
+    function renderFretboardSvg() {
+      const numFrets = 15;
+      const leftPad = 48;
+      const topPad = 28;
+      const fretW = 54;
+      const strGap = 32;
+      const totalW = leftPad + (numFrets + 1) * fretW + 16;
+      const totalH = topPad + 5 * strGap + 38;
+      const markers = [3, 5, 7, 9, 12, 15];
+
+      const activeScale = getAllScales().find(s => s.id === fbScaleId) || BUILTIN_SCALES[0];
+      const baseSet = new Set(activeScale.intervals);
+      const extraSet = new Set([...(activeScale.extra || []), ...fbExtraIntervals]);
+
+      let svg = `<svg viewBox="0 0 ${totalW} ${totalH}" width="${totalW}" height="${totalH}" xmlns="http://www.w3.org/2000/svg" class="select-none">`;
+      // Madeira do braço
+      svg += `<rect x="${leftPad}" y="${topPad - 14}" width="${(numFrets + 1) * fretW}" height="${5 * strGap + 28}" rx="6" fill="#2c2520"/>`;
+      // Pestana (nut)
+      svg += `<rect x="${leftPad + fretW - 3}" y="${topPad - 14}" width="6" height="${5 * strGap + 28}" fill="#f5efe6"/>`;
+
+      // Marcações das casas (inlays)
+      markers.forEach(f => {
+        const cx = leftPad + f * fretW + fretW / 2;
+        if (f === 12) {
+          svg += `<circle cx="${cx}" cy="${topPad + 1.5 * strGap}" r="5.5" fill="#574c44"/>`;
+          svg += `<circle cx="${cx}" cy="${topPad + 3.5 * strGap}" r="5.5" fill="#574c44"/>`;
+        } else {
+          svg += `<circle cx="${cx}" cy="${topPad + 2.5 * strGap}" r="5.5" fill="#574c44"/>`;
+        }
+      });
+
+      // Trastes e numeração
+      for (let f = 0; f <= numFrets; f++) {
+        const x = leftPad + f * fretW;
+        if (f > 0) {
+          svg += `<line x1="${x + fretW}" y1="${topPad - 14}" x2="${x + fretW}" y2="${topPad + 5 * strGap + 14}" stroke="#a8a29e" stroke-width="2"/>`;
+        }
+        const label = f === 0 ? "0" : String(f);
+        svg += `<text x="${x + fretW / 2}" y="${totalH - 6}" font-size="11" font-weight="700" fill="${markers.includes(f) ? "#b45309" : "#71717a"}" text-anchor="middle">${label}</text>`;
+      }
+
+      // Cordas (de cima para baixo: 1ª corda aguda até 6ª corda grave)
+      for (let row = 0; row < 6; row++) {
+        const strIdx = 5 - row; // 5=1ª(e), ..., 0=6ª(E)
+        const y = topPad + row * strGap;
+        const thickness = 1.2 + row * 0.45;
+        const openNoteName = NOTES[fbStrings[strIdx]];
+
+        // Rótulo da corda solta
+        svg += `<text x="${leftPad - 22}" y="${y + 4}" font-size="12" font-weight="700" fill="#27272a" text-anchor="middle">${openNoteName}</text>`;
+        svg += `<text x="${leftPad - 39}" y="${y + 4}" font-size="9" fill="#a1a1aa" text-anchor="middle">${row + 1}ª</text>`;
+
+        // Linha da corda
+        svg += `<line x1="${leftPad}" y1="${y}" x2="${leftPad + (numFrets + 1) * fretW}" y2="${y}" stroke="#d6d3d1" stroke-width="${thickness}"/>`;
+
+        // Casas clicáveis
+        for (let f = 0; f <= numFrets; f++) {
+          const cx = leftPad + f * fretW + fretW / 2;
+          const noteIdx = (fbStrings[strIdx] + f) % 12;
+          const interval = (noteIdx - fbRoot + 12) % 12;
+          const isRoot = interval === 0;
+          const isExtra = !isRoot && extraSet.has(interval);
+          const isInScale = baseSet.has(interval) || isExtra;
+          const inRegion = isFretInRegion(f);
+          const isSelected = fbSelectedPos && fbSelectedPos.stringIdx === strIdx && fbSelectedPos.fret === f;
+
+          // Área clicável invisível em qualquer casa
+          svg += `<g class="fb-cell" data-str="${strIdx}" data-fret="${f}" style="cursor:pointer;">`;
+          svg += `<rect x="${cx - fretW / 2}" y="${y - strGap / 2}" width="${fretW}" height="${strGap}" fill="transparent"/>`;
+
+          if (isInScale) {
+            const opacity = inRegion ? 1 : 0.22;
+            const r = isRoot ? 13.5 : 10.5;
+            const fill = isRoot ? "#b45309" : (isExtra ? "#2563eb" : "#18181b");
+            const stroke = isSelected ? "#facc15" : (isRoot ? "#fef3c7" : (isExtra ? "#dbeafe" : "#e7e5e4"));
+            const strokeW = isSelected ? 3 : 1.6;
+            // Modo intervalos: somente a tônica mostra o nome da nota! Demais mostram o intervalo.
+            const text = (fbViewMode === "notes" || isRoot) ? NOTES[noteIdx] : INTERVAL_LABELS[interval];
+            const fontSize = isRoot ? 11 : (text.length > 2 ? 8.5 : 9.5);
+
+            svg += `<circle cx="${cx}" cy="${y}" r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="${strokeW}" opacity="${opacity}"/>`;
+            svg += `<text x="${cx}" y="${y + 3.5}" font-size="${fontSize}" font-weight="700" fill="#ffffff" text-anchor="middle" opacity="${opacity}">${text}</text>`;
+          } else if (isSelected) {
+            // Nota clicada fora da escala
+            svg += `<circle cx="${cx}" cy="${y}" r="10.5" fill="#71717a" stroke="#facc15" stroke-width="2.5"/>`;
+            svg += `<text x="${cx}" y="${y + 3.5}" font-size="9.5" font-weight="700" fill="#ffffff" text-anchor="middle">${NOTES[noteIdx]}</text>`;
+          }
+
+          svg += `</g>`;
+        }
+      }
+      svg += `</svg>`;
+      return svg;
+    }
+
+    function renderFretboardTab(container) {
+      const scales = getAllScales();
+      const activeScale = scales.find(s => s.id === fbScaleId) || BUILTIN_SCALES[0];
+      const activeExtra = new Set([...(activeScale.extra || []), ...fbExtraIntervals]);
+      const blueNoteActive = fbExtraIntervals.includes(6);
+
+      const selInfo = fbSelectedPos
+        ? `
+          <div class="flex flex-wrap items-center justify-between gap-3 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3">
+            <div class="flex flex-wrap items-center gap-3 text-xs sm:text-sm">
+              <span class="px-2.5 py-1 rounded-lg bg-zinc-900 text-white font-bold font-mono">${NOTES[fbSelectedPos.noteIdx]}</span>
+              <span><strong>${6 - fbSelectedPos.stringIdx}ª corda</strong> · Casa <strong>${fbSelectedPos.fret}</strong></span>
+              <span>Intervalo de <strong>${NOTES[fbRoot]}</strong>: <strong class="text-amber-800">${INTERVAL_NAMES[fbSelectedPos.interval]}</strong></span>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" id="fb-set-root-btn" class="px-3 py-1.5 rounded-lg bg-amber-700 hover:bg-amber-800 text-white text-xs font-semibold">Definir ${NOTES[fbSelectedPos.noteIdx]} como Tônica</button>
+              <button type="button" id="fb-center-win-btn" class="px-3 py-1.5 rounded-lg border border-amber-400 bg-white hover:bg-amber-100 text-amber-900 text-xs font-semibold">Janela 5 casas aqui</button>
+            </div>
+          </div>`
+        : `<p class="text-xs text-zinc-500 bg-stone-50 border border-stone-200 rounded-xl px-4 py-2.5">Toque em qualquer corda ou casa do braço abaixo para ver o nome da nota e o intervalo em relação à tônica <strong>${NOTES[fbRoot]}</strong>.</p>`;
+
+      const customBuilderHtml = showCustomBuilder ? `
+        <div class="bg-stone-50 border border-stone-300 rounded-xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-bold text-zinc-900">Criar Escala Personalizada</h3>
+            <span class="text-[11px] text-zinc-500">Toque em cada intervalo: cinza (fora) → preto (escala) → <strong class="text-blue-700">azul (nota extra)</strong></span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+            <div class="sm:col-span-5">
+              <input id="custom-scale-name" type="text" placeholder="Ex.: Dórico, Pentablues, Lídio b7" class="w-full px-3 py-2 rounded-lg border border-stone-300 bg-white text-sm">
+            </div>
+            <div class="sm:col-span-7 flex flex-wrap gap-1.5">
+              ${INTERVAL_LABELS.map((lbl, idx) => {
+                if (idx === 0) return `<span class="px-2.5 py-1.5 rounded-lg bg-amber-700 text-white text-xs font-bold">T</span>`;
+                const st = builderStates[idx];
+                const cls = st === 1 ? "bg-zinc-900 text-white border-zinc-900" : (st === 2 ? "bg-blue-600 text-white border-blue-700" : "bg-white text-zinc-600 border-stone-300");
+                return `<button type="button" data-b-idx="${idx}" class="builder-int-btn px-2.5 py-1.5 rounded-lg border text-xs font-bold transition ${cls}">${lbl}</button>`;
+              }).join("")}
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span id="builder-msg" class="text-xs font-semibold text-amber-800"></span>
+            <div class="flex gap-2">
+              <button type="button" id="cancel-custom-scale" class="px-3 py-1.5 rounded-lg border border-stone-300 bg-white text-xs font-semibold text-zinc-700">Fechar</button>
+              <button type="button" id="save-custom-scale" class="px-4 py-1.5 rounded-lg bg-amber-700 hover:bg-amber-800 text-white text-xs font-semibold">Salvar no dicionário</button>
+            </div>
+          </div>
+        </div>` : "";
+
+      const customListHtml = customScales.length ? `
+        <div class="flex flex-wrap items-center gap-2 pt-1">
+          <span class="text-[11px] font-semibold uppercase text-zinc-500">Suas escalas:</span>
+          ${customScales.map(cs => `
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-stone-100 border border-stone-300 text-xs font-semibold">
+              ${cs.name}
+              <button type="button" data-del-scale="${cs.id}" class="del-scale-btn text-red-700 hover:text-red-900 font-bold" title="Excluir">×</button>
+            </span>`).join("")}
+        </div>` : "";
+
+      container.innerHTML = `
+        <div class="bg-white rounded-xl border border-stone-200 p-5 shadow-sm space-y-4">
+          <!-- Cabeçalho e Afinação -->
+          <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+            <div>
+              <h2 class="text-xl font-bold text-zinc-900">Mapa do Braço Interativo</h2>
+              <p class="text-sm text-zinc-600">Tônica em destaque maior; alterne entre intervalos e notas e adicione notas extras (ex.: blue note).</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <label for="fb-tuning-select" class="text-xs font-semibold text-zinc-600">Afinação:</label>
+              <select id="fb-tuning-select" class="px-3 py-1.5 rounded-lg border border-stone-300 bg-white text-xs font-semibold">
+                ${Object.entries(TUNING_PRESETS).map(([k, v]) => `<option value="${k}" ${fbTuningKey === k ? "selected" : ""}>${v.label}</option>`).join("")}
+                <option value="custom" ${fbTuningKey === "custom" ? "selected" : ""}>Personalizada (por corda)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Ajuste corda por corda -->
+          <div class="flex flex-wrap items-center gap-2 bg-stone-50 border border-stone-200 rounded-lg px-3 py-2">
+            <span class="text-[11px] font-semibold uppercase text-zinc-500 mr-1">Cordas (6ª → 1ª):</span>
+            ${fbStrings.map((noteIdx, sIdx) => `
+              <select data-tune-str="${sIdx}" class="str-tune-sel px-2 py-1 rounded border border-stone-300 bg-white text-xs font-mono font-bold">
+                ${NOTES.map((n, ni) => `<option value="${ni}" ${ni === noteIdx ? "selected" : ""}>${n}</option>`).join("")}
+              </select>`).join("")}
+          </div>
+
+          <!-- Controles de Tônica, Escala e Visualização -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
+            <div class="lg:col-span-2">
+              <label for="fb-root-select" class="block text-xs font-semibold text-zinc-700 mb-1">Tônica</label>
+              <select id="fb-root-select" class="w-full px-3 py-2 rounded-lg border border-stone-300 bg-white text-sm font-bold">
+                ${NOTES.map((n, i) => `<option value="${i}" ${i === fbRoot ? "selected" : ""}>${n}</option>`).join("")}
+              </select>
+            </div>
+            <div class="lg:col-span-4">
+              <label for="fb-scale-select" class="block text-xs font-semibold text-zinc-700 mb-1">Escala</label>
+              <select id="fb-scale-select" class="w-full px-3 py-2 rounded-lg border border-stone-300 bg-white text-sm font-semibold">
+                ${scales.map(s => `<option value="${s.id}" ${s.id === fbScaleId ? "selected" : ""}>${s.name}</option>`).join("")}
+              </select>
+            </div>
+            <div class="lg:col-span-3 flex gap-1.5">
+              <button type="button" id="fb-pull-week" class="flex-1 px-2.5 py-2 rounded-lg border border-amber-400 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-semibold">Puxar da Semana</button>
+              <button type="button" id="fb-toggle-builder" class="flex-1 px-2.5 py-2 rounded-lg border border-stone-300 bg-white hover:bg-stone-100 text-zinc-800 text-xs font-semibold">+ Nova Escala</button>
+            </div>
+            <div class="lg:col-span-3 flex bg-stone-100 p-1 rounded-lg border border-stone-200">
+              <button type="button" id="fb-mode-intervals" class="flex-1 py-1.5 rounded-md text-xs font-bold transition ${fbViewMode === "intervals" ? "bg-zinc-900 text-white" : "text-zinc-600"}">Intervalos</button>
+              <button type="button" id="fb-mode-notes" class="flex-1 py-1.5 rounded-md text-xs font-bold transition ${fbViewMode === "notes" ? "bg-zinc-900 text-white" : "text-zinc-600"}">Notas</button>
+            </div>
+          </div>
+
+          ${customBuilderHtml}
+
+          <!-- Notas Extras (Blue Note etc.) + Filtro CAGED -->
+          <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 pt-1 border-t border-stone-200">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-xs font-semibold text-zinc-600 mr-1">Notas extras (azul):</span>
+              <button type="button" id="fb-quick-blue" class="px-2.5 py-1 rounded-lg border text-xs font-bold transition ${blueNoteActive ? "bg-blue-600 text-white border-blue-700" : "bg-white text-blue-700 border-blue-300 hover:bg-blue-50"}">+ Blue Note (5d)</button>
+              ${[1,2,3,4,6,8,9,10,11].map(iv => {
+                if (iv === 6) return "";
+                const on = fbExtraIntervals.includes(iv);
+                return `<button type="button" data-extra-iv="${iv}" class="extra-iv-btn px-2 py-1 rounded-md border text-[11px] font-bold transition ${on ? "bg-blue-600 text-white border-blue-700" : "bg-white text-zinc-600 border-stone-300 hover:bg-stone-100"}">${INTERVAL_LABELS[iv]}</button>`;
+              }).join("")}
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-xs font-semibold text-zinc-600">Região:</span>
+              ${[
+                ["all", "Braço todo"],
+                ["window", "5 casas"],
+                ["C", "C"], ["A", "A"], ["G", "G"], ["E", "E"], ["D", "D"]
+              ].map(([k, lbl]) => `
+                <button type="button" data-region="${k}" class="region-btn px-2.5 py-1 rounded-md border text-xs font-bold transition ${fbRegionMode === k ? "bg-amber-700 text-white border-amber-700" : "bg-white text-zinc-700 border-stone-300 hover:bg-stone-100"}">${lbl}</button>
+              `).join("")}
+            </div>
+          </div>
+
+          <!-- Painel da nota clicada -->
+          ${selInfo}
+
+          <!-- Braço SVG -->
+          <div class="fb-scroll overflow-x-auto pb-2 rounded-xl border border-stone-200 bg-white">
+            ${renderFretboardSvg()}
+          </div>
+
+          <!-- Legenda visual -->
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-600">
+            <div class="flex flex-wrap items-center gap-4">
+              <span class="inline-flex items-center gap-1.5"><span class="w-4 h-4 rounded-full bg-amber-700 inline-block border border-amber-200"></span> <strong>Tônica</strong> (bolinha maior · sempre nomeada)</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded-full bg-zinc-900 inline-block"></span> Notas da escala</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded-full bg-blue-600 inline-block"></span> Notas extras (blue note / personalizadas)</span>
+            </div>
+            ${activeExtra.size ? `<span class="text-blue-700 font-semibold">Extras ativas: ${[...activeExtra].sort((a,b)=>a-b).map(i => INTERVAL_LABELS[i]).join(", ")}</span>` : ""}
+          </div>
+
+          ${customListHtml}
+        </div>
+      `;
+
+      // Bindings do Mapa do Braço
+      document.getElementById("fb-tuning-select").addEventListener("change", e => {
+        fbTuningKey = e.target.value;
+        if (TUNING_PRESETS[fbTuningKey]) fbStrings = [...TUNING_PRESETS[fbTuningKey].strings];
+        fbSelectedPos = null;
+        renderFretboardTab(container);
+      });
+
+      container.querySelectorAll(".str-tune-sel").forEach(sel => {
+        sel.addEventListener("change", e => {
+          fbStrings[Number(sel.dataset.tuneStr)] = Number(e.target.value);
+          fbTuningKey = "custom";
+          fbSelectedPos = null;
+          renderFretboardTab(container);
+        });
+      });
+
+      document.getElementById("fb-root-select").addEventListener("change", e => {
+        fbRoot = Number(e.target.value);
+        if (fbSelectedPos) fbSelectedPos.interval = (fbSelectedPos.noteIdx - fbRoot + 12) % 12;
+        renderFretboardTab(container);
+      });
+
+      document.getElementById("fb-scale-select").addEventListener("change", e => {
+        fbScaleId = e.target.value;
+        renderFretboardTab(container);
+      });
+
+      document.getElementById("fb-pull-week").addEventListener("click", () => {
+        const weekItem = CAGED_CYCLE[getCurrentWeekIndex()];
+        fbRoot = weekItem.rootIdx;
+        fbScaleId = "major";
+        renderFretboardTab(container);
+      });
+
+      document.getElementById("fb-mode-intervals").addEventListener("click", () => {
+        fbViewMode = "intervals";
+        renderFretboardTab(container);
+      });
+
+      document.getElementById("fb-mode-notes").addEventListener("click", () => {
+        fbViewMode = "notes";
+        renderFretboardTab(container);
+      });
+
+      document.getElementById("fb-quick-blue").addEventListener("click", () => {
+        if (fbExtraIntervals.includes(6)) fbExtraIntervals = fbExtraIntervals.filter(i => i !== 6);
+        else fbExtraIntervals.push(6);
+        renderFretboardTab(container);
+      });
+
+      container.querySelectorAll(".extra-iv-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const iv = Number(btn.dataset.extraIv);
+          if (fbExtraIntervals.includes(iv)) fbExtraIntervals = fbExtraIntervals.filter(i => i !== iv);
+          else fbExtraIntervals.push(iv);
+          renderFretboardTab(container);
+        });
+      });
+
+      container.querySelectorAll(".region-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          fbRegionMode = btn.dataset.region;
+          renderFretboardTab(container);
+        });
+      });
+
+      container.querySelectorAll(".fb-cell").forEach(cell => {
+        cell.addEventListener("click", () => {
+          const strIdx = Number(cell.dataset.str);
+          const fret = Number(cell.dataset.fret);
+          const noteIdx = (fbStrings[strIdx] + fret) % 12;
+          const interval = (noteIdx - fbRoot + 12) % 12;
+          fbSelectedPos = { stringIdx: strIdx, fret, noteIdx, interval };
+          renderFretboardTab(container);
+        });
+      });
+
+      const setRootBtn = document.getElementById("fb-set-root-btn");
+      if (setRootBtn) {
+        setRootBtn.addEventListener("click", () => {
+          fbRoot = fbSelectedPos.noteIdx;
+          fbSelectedPos.interval = 0;
+          renderFretboardTab(container);
+        });
+      }
+      const winBtn = document.getElementById("fb-center-win-btn");
+      if (winBtn) {
+        winBtn.addEventListener("click", () => {
+          fbWindowCenter = fbSelectedPos.fret;
+          fbRegionMode = "window";
+          renderFretboardTab(container);
+        });
+      }
+
+      document.getElementById("fb-toggle-builder").addEventListener("click", () => {
+        showCustomBuilder = !showCustomBuilder;
+        renderFretboardTab(container);
+      });
+
+      if (showCustomBuilder) {
+        container.querySelectorAll(".builder-int-btn").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const idx = Number(btn.dataset.bIdx);
+            builderStates[idx] = (builderStates[idx] + 1) % 3;
+            renderFretboardTab(container);
+          });
+        });
+        document.getElementById("cancel-custom-scale").addEventListener("click", () => {
+          showCustomBuilder = false;
+          renderFretboardTab(container);
+        });
+        document.getElementById("save-custom-scale").addEventListener("click", () => {
+          const name = document.getElementById("custom-scale-name").value.trim();
+          const msg = document.getElementById("builder-msg");
+          if (!name) { msg.textContent = "Digite um nome para a escala."; return; }
+          const intervals = [0];
+          const extra = [];
+          builderStates.forEach((st, idx) => {
+            if (idx === 0) return;
+            if (st === 1) intervals.push(idx);
+            else if (st === 2) extra.push(idx);
+          });
+          if (intervals.length + extra.length < 2) { msg.textContent = "Selecione pelo menos 1 intervalo além da tônica."; return; }
+          const id = "custom_" + Date.now();
+          customScales.push({ id, name, intervals, extra, builtin: false });
+          fbScaleId = id;
+          builderStates = [1,0,0,0,0,0,0,0,0,0,0,0];
+          showCustomBuilder = false;
+          persistState();
+          renderFretboardTab(container);
+        });
+      }
+
+      container.querySelectorAll(".del-scale-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const id = btn.dataset.delScale;
+          customScales = customScales.filter(s => s.id !== id);
+          if (fbScaleId === id) fbScaleId = "major";
+          persistState();
+          renderFretboardTab(container);
+        });
       });
     }
 
@@ -495,11 +1021,12 @@
           </div>
 
           <!-- Detalhe da semana selecionada -->
-          <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
             <div>
               <p class="text-[11px] font-bold uppercase text-amber-800">Tonalidade Selecionada</p>
               <p class="text-xl font-bold text-zinc-900 mt-0.5">${selectedScale.key}</p>
               <p class="text-xs text-zinc-700 mt-0.5">Relativa menor: <strong>${selectedScale.rel}</strong></p>
+              <button type="button" id="open-week-on-fb" class="mt-2 px-3 py-1 rounded-lg bg-amber-700 hover:bg-amber-800 text-white text-xs font-semibold">Ver no Mapa do Braço →</button>
             </div>
             <div>
               <p class="text-[11px] font-bold uppercase text-amber-800">Posições CAGED Sugeridas</p>
@@ -588,7 +1115,14 @@
         </div>
       `;
 
-      // Eventos do Calendário CAGED
+      // Abrir escala no mapa do braço
+      document.getElementById("open-week-on-fb").addEventListener("click", () => {
+        fbRoot = selectedScale.rootIdx;
+        fbScaleId = "major";
+        currentTab = "fretboard";
+        renderTab();
+      });
+
       container.querySelectorAll(".week-card").forEach(card => {
         card.addEventListener("click", () => {
           selectedWeekOffset = Number(card.dataset.week);
@@ -606,7 +1140,6 @@
         }
       });
 
-      // Evento de registro de BPM
       document.getElementById("bpm-form").addEventListener("submit", e => {
         e.preventDefault();
         const exId = document.getElementById("bpm-ex-select").value;
@@ -621,13 +1154,11 @@
         if (toast) toast.textContent = `✓ Registrado ${val} BPM com sucesso!`;
       });
 
-      // Filtro do histórico
       document.getElementById("bpm-filter-select").addEventListener("change", e => {
         bpmFilter = e.target.value;
         renderCagedAndBpm(container);
       });
 
-      // Remover item
       container.querySelectorAll(".del-log-btn").forEach(btn => {
         btn.addEventListener("click", () => {
           const id = Number(btn.dataset.delLog);
@@ -637,9 +1168,8 @@
         });
       });
 
-      // Exportar backup JSON
       document.getElementById("export-backup").addEventListener("click", () => {
-        const data = { completed, bpmLogs, cycleStartDate };
+        const data = { completed, bpmLogs, cycleStartDate, customScales, customChords };
         const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
@@ -649,7 +1179,6 @@
         URL.revokeObjectURL(url);
       });
 
-      // Importar backup JSON
       document.getElementById("import-backup").addEventListener("change", e => {
         const file = e.target.files[0];
         if (!file) return;
@@ -660,6 +1189,8 @@
             if (parsed.completed) completed = parsed.completed;
             if (Array.isArray(parsed.bpmLogs)) bpmLogs = parsed.bpmLogs;
             if (parsed.cycleStartDate) cycleStartDate = parsed.cycleStartDate;
+            if (Array.isArray(parsed.customScales)) customScales = parsed.customScales;
+            if (Array.isArray(parsed.customChords)) customChords = parsed.customChords;
             persistState();
             saveProgress();
             updateHeaderBadge();
@@ -672,7 +1203,6 @@
         reader.readAsText(file);
       });
 
-      // Renderizar gráfico Chart.js
       if (bpmChartInstance) {
         bpmChartInstance.destroy();
         bpmChartInstance = null;
@@ -702,9 +1232,7 @@
           options: {
             responsive: true,
             maintainAspectRatio: false,
-            plugins: {
-              legend: { display: false }
-            },
+            plugins: { legend: { display: false } },
             scales: {
               y: {
                 beginAtZero: false,
@@ -718,6 +1246,298 @@
       }
     }
 
+    function renderChordDiagramSvg(chord) {
+      const frets = chord.frets;
+      const played = frets.filter(f => f > 0);
+      const minFret = played.length ? Math.min(...played) : 1;
+      const maxFret = played.length ? Math.max(...played) : 4;
+      const startFret = maxFret <= 4 ? 1 : minFret;
+      const numRows = 5;
+      const padL = 38, padT = 36, padR = 24, padB = 26;
+      const colW = 32, rowH = 32;
+      const W = padL + 5 * colW + padR;
+      const H = padT + numRows * rowH + padB;
+      const stdStrings = TUNING_PRESETS.standard.strings;
+
+      let svg = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" xmlns="http://www.w3.org/2000/svg" class="select-none mx-auto">`;
+      if (startFret > 1) {
+        svg += `<text x="${padL - 10}" y="${padT + rowH * 0.65}" font-size="12" font-weight="700" fill="#b45309" text-anchor="end">${startFret}ª</text>`;
+      }
+      // Pestana ou barra superior
+      svg += `<line x1="${padL}" y1="${padT}" x2="${padL + 5 * colW}" y2="${padT}" stroke="#18181b" stroke-width="${startFret === 1 ? 5 : 2}"/>`;
+      // Trastes
+      for (let r = 1; r <= numRows; r++) {
+        const y = padT + r * rowH;
+        svg += `<line x1="${padL}" y1="${y}" x2="${padL + 5 * colW}" y2="${y}" stroke="#a8a29e" stroke-width="1.5"/>`;
+      }
+      // Cordas
+      for (let s = 0; s < 6; s++) {
+        const x = padL + s * colW;
+        const sw = 2.2 - s * 0.22;
+        svg += `<line x1="${x}" y1="${padT}" x2="${x}" y2="${padT + numRows * rowH}" stroke="#52525b" stroke-width="${sw}"/>`;
+        const f = frets[s];
+        const noteName = NOTES[(stdStrings[s] + Math.max(0, f)) % 12];
+        svg += `<text x="${x}" y="${H - 6}" font-size="10" font-weight="700" fill="#71717a" text-anchor="middle">${f === -1 ? "×" : noteName}</text>`;
+
+        if (f === -1) {
+          svg += `<text x="${x}" y="${padT - 12}" font-size="13" font-weight="700" fill="#a1a1aa" text-anchor="middle">×</text>`;
+        } else {
+          const noteIdx = (stdStrings[s] + f) % 12;
+          const iv = (noteIdx - chord.rootIdx + 12) % 12;
+          const isRoot = iv === 0;
+          const fill = isRoot ? "#b45309" : "#18181b";
+          const txt = (chordViewMode === "notes" || isRoot) ? NOTES[noteIdx] : INTERVAL_LABELS[iv];
+          const cy = f === 0 ? padT - 15 : padT + (f - startFret + 0.5) * rowH;
+          const r = isRoot ? 12.5 : 10.5;
+          svg += `<circle cx="${x}" cy="${cy}" r="${r}" fill="${fill}" stroke="${isRoot ? "#fef3c7" : "#ffffff"}" stroke-width="1.8"/>`;
+          svg += `<text x="${x}" y="${cy + 3.5}" font-size="${txt.length > 2 ? 8 : 9.5}" font-weight="700" fill="#ffffff" text-anchor="middle">${txt}</text>`;
+        }
+      }
+      svg += `</svg>`;
+      return svg;
+    }
+
+    function renderChordNeckSvg(chord) {
+      const stdStrings = TUNING_PRESETS.standard.strings;
+      const numFrets = 12;
+      const leftPad = 44, topPad = 24, fretW = 48, strGap = 28;
+      const totalW = leftPad + (numFrets + 1) * fretW + 12;
+      const totalH = topPad + 5 * strGap + 30;
+      const markers = [3, 5, 7, 9, 12];
+
+      let svg = `<svg viewBox="0 0 ${totalW} ${totalH}" width="${totalW}" height="${totalH}" xmlns="http://www.w3.org/2000/svg" class="select-none">`;
+      svg += `<rect x="${leftPad}" y="${topPad - 12}" width="${(numFrets + 1) * fretW}" height="${5 * strGap + 24}" rx="5" fill="#2c2520"/>`;
+      svg += `<rect x="${leftPad + fretW - 2.5}" y="${topPad - 12}" width="5" height="${5 * strGap + 24}" fill="#f5efe6"/>`;
+      markers.forEach(f => {
+        const cx = leftPad + f * fretW + fretW / 2;
+        if (f === 12) {
+          svg += `<circle cx="${cx}" cy="${topPad + 1.5 * strGap}" r="4.5" fill="#574c44"/>`;
+          svg += `<circle cx="${cx}" cy="${topPad + 3.5 * strGap}" r="4.5" fill="#574c44"/>`;
+        } else {
+          svg += `<circle cx="${cx}" cy="${topPad + 2.5 * strGap}" r="4.5" fill="#574c44"/>`;
+        }
+      });
+      for (let f = 0; f <= numFrets; f++) {
+        const x = leftPad + f * fretW;
+        if (f > 0) svg += `<line x1="${x + fretW}" y1="${topPad - 12}" x2="${x + fretW}" y2="${topPad + 5 * strGap + 12}" stroke="#a8a29e" stroke-width="1.6"/>`;
+        svg += `<text x="${x + fretW / 2}" y="${totalH - 5}" font-size="10" font-weight="700" fill="${markers.includes(f) ? "#b45309" : "#71717a"}" text-anchor="middle">${f}</text>`;
+      }
+      for (let row = 0; row < 6; row++) {
+        const strIdx = 5 - row;
+        const y = topPad + row * strGap;
+        svg += `<text x="${leftPad - 20}" y="${y + 4}" font-size="11" font-weight="700" fill="#27272a" text-anchor="middle">${NOTES[stdStrings[strIdx]]}</text>`;
+        svg += `<line x1="${leftPad}" y1="${y}" x2="${leftPad + (numFrets + 1) * fretW}" y2="${y}" stroke="#d6d3d1" stroke-width="${1.2 + row * 0.4}"/>`;
+        const f = chord.frets[strIdx];
+        if (f >= 0 && f <= numFrets) {
+          const cx = leftPad + f * fretW + fretW / 2;
+          const noteIdx = (stdStrings[strIdx] + f) % 12;
+          const iv = (noteIdx - chord.rootIdx + 12) % 12;
+          const isRoot = iv === 0;
+          const fill = isRoot ? "#b45309" : "#18181b";
+          const txt = (chordViewMode === "notes" || isRoot) ? NOTES[noteIdx] : INTERVAL_LABELS[iv];
+          svg += `<circle cx="${cx}" cy="${y}" r="${isRoot ? 12.5 : 10}" fill="${fill}" stroke="${isRoot ? "#fef3c7" : "#e7e5e4"}" stroke-width="1.6"/>`;
+          svg += `<text x="${cx}" y="${y + 3.5}" font-size="${txt.length > 2 ? 8 : 9}" font-weight="700" fill="#ffffff" text-anchor="middle">${txt}</text>`;
+        }
+      }
+      svg += `</svg>`;
+      return svg;
+    }
+
+    function renderChordsTab(container) {
+      const allChords = getAllChords();
+      const categories = ["all", "CAGED Maior", "Menor", "Sétima Maior", "Funk & Sétima", "Personalizados"];
+      const catLabels = { all: "Todos", "CAGED Maior": "CAGED Maior", Menor: "Menor", "Sétima Maior": "7M", "Funk & Sétima": "Funk / 7", Personalizados: "Meus Acordes" };
+      const filtered = chordCatFilter === "all"
+        ? allChords
+        : chordCatFilter === "Personalizados"
+        ? customChords
+        : allChords.filter(c => c.category === chordCatFilter);
+
+      const chord = allChords.find(c => c.id === selectedChordId) || filtered[0] || BUILTIN_CHORDS[0];
+      selectedChordId = chord.id;
+      const stdStrings = TUNING_PRESETS.standard.strings;
+
+      // Intervalos únicos presentes no acorde
+      const chordIntervals = [...new Set(
+        chord.frets
+          .map((f, s) => f >= 0 ? (stdStrings[s] + f - chord.rootIdx + 12) % 12 : null)
+          .filter(v => v !== null)
+      )].sort((a, b) => a - b);
+
+      const builderHtml = showChordBuilder ? `
+        <div class="bg-stone-50 border border-stone-300 rounded-xl p-4 space-y-3">
+          <h3 class="text-sm font-bold text-zinc-900">Adicionar Acorde ao Dicionário</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+            <div class="sm:col-span-4">
+              <label class="block text-[11px] font-semibold text-zinc-600 mb-1">Nome do acorde</label>
+              <input id="cb-name" type="text" placeholder="Ex.: Bbm7, F#m7(b5), G9" class="w-full px-3 py-2 rounded-lg border border-stone-300 bg-white text-sm">
+            </div>
+            <div class="sm:col-span-3">
+              <label class="block text-[11px] font-semibold text-zinc-600 mb-1">Tônica</label>
+              <select id="cb-root" class="w-full px-3 py-2 rounded-lg border border-stone-300 bg-white text-sm font-bold">
+                ${NOTES.map((n, i) => `<option value="${i}">${n}</option>`).join("")}
+              </select>
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-[11px] font-semibold text-zinc-600 mb-1">Shape CAGED</label>
+              <select id="cb-shape" class="w-full px-3 py-2 rounded-lg border border-stone-300 bg-white text-sm">
+                ${["C","A","G","E","D"].map(s => `<option value="${s}">${s}</option>`).join("")}
+              </select>
+            </div>
+            <div class="sm:col-span-3">
+              <label class="block text-[11px] font-semibold text-zinc-600 mb-1">Observação (opcional)</label>
+              <input id="cb-note" type="text" placeholder="Ex.: pestana na 2ª" class="w-full px-3 py-2 rounded-lg border border-stone-300 bg-white text-sm">
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 bg-white border border-stone-200 rounded-lg p-3">
+            <span class="text-[11px] font-semibold uppercase text-zinc-500 mr-1">Casa por corda (6ª → 1ª):</span>
+            ${chordBuilderFrets.map((fv, sIdx) => `
+              <div class="flex flex-col items-center gap-0.5">
+                <span class="text-[10px] font-bold text-zinc-500">${NOTES[stdStrings[sIdx]]}</span>
+                <select data-cb-str="${sIdx}" class="cb-str-sel px-2 py-1 rounded border border-stone-300 text-xs font-mono font-bold">
+                  <option value="-1" ${fv === -1 ? "selected" : ""}>×</option>
+                  ${Array.from({length: 16}, (_, i) => `<option value="${i}" ${fv === i ? "selected" : ""}>${i}</option>`).join("")}
+                </select>
+              </div>`).join("")}
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span id="cb-msg" class="text-xs font-semibold text-amber-800"></span>
+            <div class="flex gap-2">
+              <button type="button" id="cb-cancel" class="px-3 py-1.5 rounded-lg border border-stone-300 bg-white text-xs font-semibold text-zinc-700">Fechar</button>
+              <button type="button" id="cb-save" class="px-4 py-1.5 rounded-lg bg-amber-700 hover:bg-amber-800 text-white text-xs font-semibold">Salvar Acorde</button>
+            </div>
+          </div>
+        </div>` : "";
+
+      container.innerHTML = `
+        <div class="bg-white rounded-xl border border-stone-200 p-5 shadow-sm space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+              <h2 class="text-xl font-bold text-zinc-900">Dicionário de Acordes (CAGED &amp; Intervalos)</h2>
+              <p class="text-sm text-zinc-600">Selecione um acorde para ver o desenho vertical, as relações intervalares no braço e adicionar os seus.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="flex bg-stone-100 p-1 rounded-lg border border-stone-200">
+                <button type="button" id="ch-mode-int" class="px-3 py-1 rounded-md text-xs font-bold transition ${chordViewMode === "intervals" ? "bg-zinc-900 text-white" : "text-zinc-600"}">Intervalos</button>
+                <button type="button" id="ch-mode-notes" class="px-3 py-1 rounded-md text-xs font-bold transition ${chordViewMode === "notes" ? "bg-zinc-900 text-white" : "text-zinc-600"}">Notas</button>
+              </div>
+              <button type="button" id="ch-toggle-builder" class="px-3 py-1.5 rounded-lg bg-amber-700 hover:bg-amber-800 text-white text-xs font-semibold">+ Novo Acorde</button>
+            </div>
+          </div>
+
+          ${builderHtml}
+
+          <!-- Filtro por categoria -->
+          <div class="flex flex-wrap gap-1.5">
+            ${categories.map(cat => `
+              <button type="button" data-ch-cat="${cat}" class="ch-cat-btn px-3 py-1.5 rounded-lg border text-xs font-semibold transition ${chordCatFilter === cat ? "bg-amber-700 text-white border-amber-700" : "bg-white text-zinc-700 border-stone-300 hover:bg-stone-100"}">${catLabels[cat]}</button>
+            `).join("")}
+          </div>
+
+          <!-- Lista de acordes -->
+          <div class="flex flex-wrap gap-2">
+            ${filtered.length === 0 ? `<p class="text-xs text-zinc-500">Nenhum acorde personalizado ainda. Clique em <strong>+ Novo Acorde</strong> para criar.</p>` :
+              filtered.map(c => `
+                <button type="button" data-ch-id="${c.id}" class="ch-pick-btn px-3 py-2 rounded-lg border text-left transition ${c.id === chord.id ? "border-amber-700 bg-amber-50 ring-2 ring-amber-600/30" : "border-stone-200 bg-stone-50 hover:bg-white"}">
+                  <span class="block text-sm font-bold text-zinc-900">${c.name}</span>
+                  <span class="block text-[10px] text-zinc-500">Shape ${c.shape}</span>
+                </button>`).join("")}
+          </div>
+
+          <!-- Painel do acorde selecionado -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 pt-2 border-t border-stone-200 items-center">
+            <div class="lg:col-span-4 bg-stone-50 border border-stone-200 rounded-xl p-4 text-center">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-xs font-bold uppercase text-amber-800">Shape ${chord.shape}</span>
+                ${chord.custom ? `<button type="button" id="ch-del-selected" class="text-xs text-red-700 hover:underline font-semibold">Excluir</button>` : `<span class="text-[11px] text-zinc-500">${chord.category}</span>`}
+              </div>
+              <h3 class="text-2xl font-bold text-zinc-900 mb-2">${chord.name}</h3>
+              ${renderChordDiagramSvg(chord)}
+              ${chord.note ? `<p class="text-xs text-zinc-600 mt-1">${chord.note}</p>` : ""}
+            </div>
+
+            <div class="lg:col-span-8 space-y-3">
+              <div class="bg-amber-50 border border-amber-200 rounded-xl p-3">
+                <p class="text-[11px] font-bold uppercase text-amber-800 mb-1.5">Relações Intervalares de ${chord.name} (Tônica: ${NOTES[chord.rootIdx]})</p>
+                <div class="flex flex-wrap gap-1.5">
+                  ${chordIntervals.map(iv => `
+                    <span class="px-2.5 py-1 rounded-lg text-xs font-bold ${iv === 0 ? "bg-amber-700 text-white" : "bg-white border border-amber-300 text-zinc-900"}">
+                      ${NOTES[(chord.rootIdx + iv) % 12]} · ${INTERVAL_NAMES[iv]}
+                    </span>`).join("")}
+                </div>
+              </div>
+              <div class="fb-scroll overflow-x-auto pb-1 rounded-xl border border-stone-200 bg-white">
+                ${renderChordNeckSvg(chord)}
+              </div>
+              <p class="text-[11px] text-zinc-500">Visualização na afinação padrão (E A D G B E) · Bolinha maior âmbar = Tônica (${NOTES[chord.rootIdx]}).</p>
+            </div>
+          </div>
+        </div>
+      `;
+
+      // Bindings da aba Acordes
+      document.getElementById("ch-mode-int").addEventListener("click", () => {
+        chordViewMode = "intervals";
+        renderChordsTab(container);
+      });
+      document.getElementById("ch-mode-notes").addEventListener("click", () => {
+        chordViewMode = "notes";
+        renderChordsTab(container);
+      });
+      document.getElementById("ch-toggle-builder").addEventListener("click", () => {
+        showChordBuilder = !showChordBuilder;
+        renderChordsTab(container);
+      });
+      container.querySelectorAll(".ch-cat-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          chordCatFilter = btn.dataset.chCat;
+          renderChordsTab(container);
+        });
+      });
+      container.querySelectorAll(".ch-pick-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          selectedChordId = btn.dataset.chId;
+          renderChordsTab(container);
+        });
+      });
+      const delSel = document.getElementById("ch-del-selected");
+      if (delSel) {
+        delSel.addEventListener("click", () => {
+          customChords = customChords.filter(c => c.id !== chord.id);
+          selectedChordId = "c_maj";
+          persistState();
+          renderChordsTab(container);
+        });
+      }
+      if (showChordBuilder) {
+        container.querySelectorAll(".cb-str-sel").forEach(sel => {
+          sel.addEventListener("change", () => {
+            chordBuilderFrets[Number(sel.dataset.cbStr)] = Number(sel.value);
+          });
+        });
+        document.getElementById("cb-cancel").addEventListener("click", () => {
+          showChordBuilder = false;
+          renderChordsTab(container);
+        });
+        document.getElementById("cb-save").addEventListener("click", () => {
+          const name = document.getElementById("cb-name").value.trim();
+          const rootIdx = Number(document.getElementById("cb-root").value);
+          const shape = document.getElementById("cb-shape").value;
+          const note = document.getElementById("cb-note").value.trim();
+          const msg = document.getElementById("cb-msg");
+          if (!name) { msg.textContent = "Digite o nome do acorde."; return; }
+          if (chordBuilderFrets.every(f => f === -1)) { msg.textContent = "Selecione pelo menos uma corda tocada."; return; }
+          const id = "cc_" + Date.now();
+          customChords.push({ id, name, category: "Personalizados", shape, rootIdx, frets: [...chordBuilderFrets], note, custom: true });
+          selectedChordId = id;
+          chordCatFilter = "Personalizados";
+          showChordBuilder = false;
+          persistState();
+          renderChordsTab(container);
+        });
+      }
+    }
+
     function renderTab() {
       document.querySelectorAll(".tab-btn").forEach(btn => {
         const active = btn.dataset.tab === currentTab;
@@ -727,11 +1547,18 @@
       });
 
       const container = document.getElementById("chapter-content");
+      if (currentTab === "chords") {
+        renderChordsTab(container);
+        return;
+      }
+      if (currentTab === "fretboard") {
+        renderFretboardTab(container);
+        return;
+      }
       if (currentTab === "caged_bpm") {
         renderCagedAndBpm(container);
         return;
       }
-
       if (currentTab === "bib") {
         container.innerHTML = `
           <div class="bg-white rounded-xl border border-stone-200 p-6 shadow-sm space-y-4">
@@ -935,6 +1762,13 @@
         renderDayPlan();
       });
     });
+
+    // Registro do Service Worker (PWA no GitHub Pages)
+    if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
 
     loadState();
     selectedWeekOffset = getCurrentWeekIndex();

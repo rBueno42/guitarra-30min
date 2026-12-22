@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#b45309">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Guitarra 30m">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Caderno Interativo — Guitarra &amp; Violão (30 min/dia)</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+    .tab-active { background-color: #b45309; color: #ffffff; border-color: #b45309; }
+    .step-on { background-color: #b45309; color: #ffffff; border-color: #92400e; }
+  </style>
+</head>
+<body class="bg-stone-50 text-zinc-900 min-h-screen">
+  <!-- Header -->
+  <header class="bg-zinc-900 text-stone-100 border-b-4 border-amber-700">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div>
+        <p class="text-xs uppercase tracking-widest text-amber-400 font-semibold">Caderno Interativo de Estudos</p>
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight mt-0.5">Guitarra &amp; Violão — Ciclo de 30 Minutos</h1>
+        <p class="text-xs sm:text-sm text-stone-300 mt-1">Capítulos por foco técnico, calendário CAGED semanal, histórico de BPM e base em Almir Chediak.</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-3">
+        <!-- Badge Escala da Semana -->
+        <button type="button" id="quick-scale-badge" class="text-left bg-amber-900/50 hover:bg-amber-900/80 transition rounded-xl px-4 py-2.5 border border-amber-600/60">
+          <p class="text-[11px] uppercase tracking-wider text-amber-300 font-semibold">Escala da Semana (CAGED)</p>
+          <p id="header-scale-name" class="text-lg font-bold text-white">E Maior</p>
+        </button>
+        <!-- Progresso Geral -->
+        <div class="flex items-center gap-3 bg-zinc-800 rounded-xl px-4 py-3 border border-zinc-700">
+          <div>
+            <p class="text-[11px] uppercase tracking-wider text-stone-400">Progresso Geral</p>
+            <p id="progress-text" class="text-lg font-bold text-amber-400">0 / 15 exercícios</p>
+          </div>
+          <div class="w-20 sm:w-24 bg-zinc-700 rounded-full h-2.5 overflow-hidden">
+            <div id="progress-bar" class="bg-amber-500 h-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <!-- Ferramentas de Estudo: Timer 30 min + Metrônomo -->
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <!-- Cronômetro 30 min -->
+      <div class="bg-white rounded-xl border border-stone-200 p-5 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-base font-bold text-zinc-900">Cronômetro da Sessão (30 min)</h2>
+            <p class="text-xs text-zinc-500">Selecione o ciclo (baseado em Pedro Bernardi)</p>
+          </div>
+          <div class="flex gap-1.5" id="day-buttons">
+            <button type="button" data-day="A" class="day-btn px-3 py-1.5 text-xs font-semibold rounded-lg border border-stone-300 bg-amber-700 text-white">Dia A</button>
+            <button type="button" data-day="B" class="day-btn px-3 py-1.5 text-xs font-semibold rounded-lg border border-stone-300 bg-white text-zinc-700 hover:bg-stone-100">Dia B</button>
+            <button type="button" data-day="C" class="day-btn px-3 py-1.5 text-xs font-semibold rounded-lg border border-stone-300 bg-white text-zinc-700 hover:bg-stone-100">Dia C</button>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between bg-stone-50 rounded-lg border border-stone-200 px-4 py-3 mb-3">
+          <div>
+            <p id="timer-block-label" class="text-xs font-semibold text-amber-800 uppercase tracking-wide">Bloco 1 · Técnica &amp; Pulso</p>
+            <p id="timer-display" class="text-3xl font-mono font-bold text-zinc-900">30:00</p>
+          </div>
+          <div class="flex gap-2">
+            <button type="button" id="timer-toggle" class="px-4 py-2 rounded-lg bg-amber-700 hover:bg-amber-800 text-white text-sm font-semibold">Iniciar</button>
+            <button type="button" id="timer-reset" class="px-3 py-2 rounded-lg border border-stone-300 hover:bg-stone-100 text-zinc-700 text-sm font-semibold">Zerar</button>
+          </div>
+        </div>
+
+        <ul id="day-plan-list" class="text-xs text-zinc-700 space-y-1.5"></ul>
+      </div>
+
+      <!-- Metrônomo + Sequenciador Funk -->
+      <div class="bg-white rounded-xl border border-stone-200 p-5 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-base font-bold text-zinc-900">Metrônomo &amp; Levada de Funk (E7(9))</h2>
+            <p class="text-xs text-zinc-500">Áudio Web · 16 semicolcheias (Atelier de La Musique)</p>
+          </div>
+          <div class="flex gap-1.5">
+            <button type="button" data-bpm="75" class="preset-bpm px-2.5 py-1 text-xs font-semibold rounded-md border border-stone-300 hover:bg-stone-100">75 BPM</button>
+            <button type="button" data-bpm="95" class="preset-bpm px-2.5 py-1 text-xs font-semibold rounded-md border border-stone-300 hover:bg-stone-100">95 BPM</button>
+            <button type="button" data-bpm="110" class="preset-bpm px-2.5 py-1 text-xs font-semibold rounded-md border border-stone-300 hover:bg-stone-100">110 BPM</button>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-4 mb-3">
+          <div class="flex-1">
+            <label for="bpm-slider" class="text-xs font-semibold text-zinc-600 flex justify-between">
+              <span>Andamento</span>
+              <span id="bpm-value" class="font-mono text-amber-800 font-bold">75 BPM</span>
+            </label>
+            <input id="bpm-slider" type="range" min="50" max="140" value="75" class="w-full accent-amber-700 mt-1">
+          </div>
+          <button type="button" id="metro-toggle" class="px-4 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-white text-sm font-semibold whitespace-nowrap">Tocar</button>
+        </div>
+
+        <div style="display:grid; grid-template-columns: repeat(16, minmax(0, 1fr)); gap: 4px;" id="groove-grid"></div>
+        <div class="flex items-center justify-between text-[11px] text-zinc-500 mt-2">
+          <span>Clique nos passos para alternar acento / ghost note.</span>
+          <button type="button" id="reset-groove" class="text-amber-800 hover:underline font-semibold">Restaurar levada original</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Navegação por Capítulos -->
+    <nav class="flex flex-wrap gap-2 border-b border-stone-200 pb-3" id="chapter-tabs">
+      <button type="button" data-tab="md" class="tab-btn tab-active px-3.5 py-2 rounded-lg border border-stone-300 text-xs sm:text-sm font-semibold">1. Mão Direita</button>
+      <button type="button" data-tab="me" class="tab-btn px-3.5 py-2 rounded-lg border border-stone-300 bg-white text-zinc-700 text-xs sm:text-sm font-semibold hover:bg-stone-100">2. Mão Esquerda</button>
+      <button type="button" data-tab="misto" class="tab-btn px-3.5 py-2 rounded-lg border border-stone-300 bg-white text-zinc-700 text-xs sm:text-sm font-semibold hover:bg-stone-100">3. Misto</button>
+      <button type="button" data-tab="ritmo" class="tab-btn px-3.5 py-2 rounded-lg border border-stone-300 bg-white text-zinc-700 text-xs sm:text-sm font-semibold hover:bg-stone-100">4. Ritmo &amp; Groove</button>
+      <button type="button" data-tab="mus" class="tab-btn px-3.5 py-2 rounded-lg border border-stone-300 bg-white text-zinc-700 text-xs sm:text-sm font-semibold hover:bg-stone-100">5. Musicalidade</button>
+      <button type="button" data-tab="caged_bpm" class="tab-btn px-3.5 py-2 rounded-lg border border-stone-300 bg-white text-zinc-700 text-xs sm:text-sm font-semibold hover:bg-stone-100">Calendário CAGED &amp; BPM</button>
+      <button type="button" data-tab="bib" class="tab-btn px-3.5 py-2 rounded-lg border border-stone-300 bg-white text-zinc-700 text-xs sm:text-sm font-semibold hover:bg-stone-100">Bibliografia &amp; Vídeos</button>
+    </nav>
+
+    <!-- Conteúdo do Capítulo Ativo -->
+    <section id="chapter-content" class="space-y-4"></section>
+  </main>
+
+  <script>
+    const CHAPTERS = {
+      md: {
+        title: "Capítulo 1 — Exercícios de Mão Direita",
+        subtitle: "Foco em relaxamento do punho, palhetada alternada e subdivisões rítmicas regulares.",
+        exercises: [
+          {
+            id: "md1",
+            title: "Semicolcheias contínuas com o punho (75 BPM)",
+            source: "Atelier de La Musique — Prof. Danilo Toledo",
+            timeLabel: "0:20–1:12",
+            url: "https://youtu.be/2DIQaWc-hBo?t=20",
+            desc: "Execute 4 semicolcheias por tempo (↓ ↑ ↓ ↑) movendo apenas o punho, não o braço inteiro. Com as cordas abafadas, acentue primeiro a 1ª semicolcheia, depois apenas a 2ª, depois a 3ª e por fim a 4ª.",
+            goal: "5 min · Pulso regular e timbre percussivo"
+          },
+          {
+            id: "md2",
+            title: "Palhetada alternada e duas posturas na pentatônica",
+            source: "Marcelo Naudi — Aula 1, Ex. 1 e Ex. 2",
+            timeLabel: "3:40–4:28 / 5:35–6:57",
+            url: "https://youtu.be/30qIheklM5o?t=335",
+            desc: "Mantenha movimentos curtos alternando baixo/cima. Na pentatônica (2 notas por corda), pratique descendo ao começar para baixo e subindo ao começar para cima.",
+            goal: "5 min · Economia de movimento"
+          },
+          {
+            id: "md3",
+            title: "Subdivisões rítmicas em escalas",
+            source: "Pedro Bernardi",
+            timeLabel: "5:32–6:00",
+            url: "https://youtu.be/cphif-RR6Qs?t=332",
+            desc: "Com o metrônomo lento em um mesmo andamento, alterne entre 1 nota/tempo (semínima), 2 (colcheia), 3 (tercina) e 4 (semicolcheia) usando palhetada alternada e ligados.",
+            goal: "10 min · Dia B (precisão de subdivisão)"
+          }
+        ]
+      },
+      me: {
+        title: "Capítulo 2 — Exercícios de Mão Esquerda",
+        subtitle: "Independência dos dedos, postura livre de tensão, abafamento e expressividade.",
+        exercises: [
+          {
+            id: "me1",
+            title: "Digitação e independência (A: 1-2-3-4 · B: 4-3-2-1 · C: 3-2-4-1)",
+            source: "Marcelo Naudi — Aula 1, Ex. 1",
+            timeLabel: "3:16–8:00",
+            url: "https://youtu.be/rPgdmCR2rNo?t=196",
+            desc: "Um dedo por casa, subindo e descendo todas as cordas devagar e com som limpo. Mantenha a palma afastada da parte inferior do braço (não encoste para apoiar).",
+            goal: "5 min/dia · Limpeza e postura"
+          },
+          {
+            id: "me2",
+            title: "Pressão/soltura em E7(9) e abafamento seletivo",
+            source: "Atelier de La Musique & Cifra Club (Cacau Santos)",
+            timeLabel: "1:12–1:49 / 3:09–3:41",
+            url: "https://youtu.be/2DIQaWc-hBo?t=72",
+            desc: "No acorde E7(9) (sem a fundamental, partindo da terça), pressione apenas na semicolcheia acentuada e alivie nas demais. Em paralelo, isole uma única nota (ex.: Sol na 4ª corda) enquanto abafa todas as outras.",
+            goal: "5 min · Controle dinâmico e limpeza"
+          },
+          {
+            id: "me3",
+            title: "Bends precisos e vibrato controlado nos 4 dedos",
+            source: "Pedro Bernardi",
+            timeLabel: "8:15–9:25",
+            url: "https://youtu.be/cphif-RR6Qs?t=495",
+            desc: "Pratique bends de 1/2 tom e 1 tom atingindo a nota-alvo com qualidade igual nos quatro dedos (agrupando dedos de apoio para médio, anelar e mínimo). Em seguida, treine vibrato regular em notas longas.",
+            goal: "10 min · Dia C (expressão)"
+          }
+        ]
+      },
+      misto: {
+        title: "Capítulo 3 — Exercícios Mistos (Coordenação e Braço)",
+        subtitle: "Sincronismo entre as duas mãos, visualização CAGED e prática deliberada.",
+        exercises: [
+          {
+            id: "mi1",
+            title: "Aquecimento cromático e duas posições CAGED adjacentes",
+            source: "Pedro Bernardi",
+            timeLabel: "1:35–2:30",
+            url: "https://youtu.be/cphif-RR6Qs?t=95",
+            desc: "Escolha dois padrões (ex.: 1-2-3-4 e 3-2-1-4), toque em palhetada alternada e depois em ligados. Em seguida, percorra a escala da semana em duas regiões CAGED vizinhas.",
+            goal: "10 min · Dia A (aquecimento e mapa)"
+          },
+          {
+            id: "mi2",
+            title: "Tríades em 3 inversões e progressão na menor região",
+            source: "Pedro Bernardi + Almir Chediak Vol. 1",
+            timeLabel: "2:50–3:55",
+            url: "https://youtu.be/cphif-RR6Qs?t=170",
+            desc: "Nas cordas 1, 2 e 3, toque as três inversões da tríade do acorde principal. Depois toque uma progressão de 4 acordes do campo harmônico usando sempre a inversão mais próxima.",
+            goal: "10 min · Dia A (condução de vozes)"
+          },
+          {
+            id: "mi3",
+            title: "Micro-estudo deliberado de trechos difíceis",
+            source: "Marcos Kaiser — O exercício SUPREMO para VIOLÃO",
+            timeLabel: "0:58–5:35",
+            url: "https://youtu.be/hqdNkcEgvbA?t=58",
+            desc: "Em vez de tocar a música inteira sem parar, isole os 5 segundos onde você mais erra e repita 10 a 20 vezes sem errar em andamento lento. Só depois conecte com o antes e o depois.",
+            goal: "5–10 min · Correção rápida de repertório"
+          }
+        ]
+      },
+      ritmo: {
+        title: "Capítulo 4 — Exercícios de Ritmo & Groove",
+        subtitle: "Levadas com swing, notas fantasmas e trocas limpas no tempo.",
+        exercises: [
+          {
+            id: "ri1",
+            title: "Levada de Funk em loop de 1 compasso (110 BPM)",
+            source: "Atelier de La Musique — Prof. Danilo Toledo",
+            timeLabel: "1:50–2:42",
+            url: "https://youtu.be/2DIQaWc-hBo?t=110",
+            desc: "Use o sequenciador acima para internalizar: Tempo 1 acentua 1ª e 4ª semicolcheia; Tempo 2 acentua 3ª; Tempo 3 acentua 3ª; Tempo 4 acentua 2ª. Evolua de 75 BPM até 110 BPM.",
+            goal: "5 min · Groove funk contínuo"
+          },
+          {
+            id: "ri2",
+            title: "Ghost Notes em colcheias e semicolcheias",
+            source: "Cifra Club — Cacau Santos",
+            timeLabel: "1:25–3:05",
+            url: "https://youtu.be/QuCUi_S55rg?t=85",
+            desc: "Alterne notas fantasmas abafadas com acentuações nas notas reais do acorde. Pratique primeiro em colcheias (swing) e depois em semicolcheias.",
+            goal: "5 min · Papel de sideman / base"
+          },
+          {
+            id: "ri3",
+            title: "Transições rítmicas entre acordes menos dominados",
+            source: "Pedro Bernardi",
+            timeLabel: "4:25–5:20",
+            url: "https://youtu.be/cphif-RR6Qs?t=265",
+            desc: "Escolha dois acordes do campo harmônico em formatos CAGED menos confortáveis e alterne entre eles com um padrão rítmico no metrônomo.",
+            goal: "5 min · Troca limpa e precisa"
+          }
+        ]
+      },
+      mus: {
+        title: "Capítulo 5 — Exercícios de Musicalidade & Harmonia",
+        subtitle: "Transforme técnica em fraseado, groove criativo e percepção auditiva.",
+        exercises: [
+          {
+            id: "mu1",
+            title: "Melodia dentro da levada (Groove sobre Am)",
+            source: "Cifra Club — Cacau Santos",
+            timeLabel: "3:45–5:45",
+            url: "https://youtu.be/QuCUi_S55rg?t=225",
+            desc: "Crie um loop sobre Lá menor (Am) misturando notas do acorde, pentatônica de Am e escala menor natural de Am. Inclua slide (G → A), double stops e acentuações em semicolcheia.",
+            goal: "5–10 min · Variação criativa de base"
+          },
+          {
+            id: "mu2",
+            title: "Fraseado não linear e melodias em duas cordas",
+            source: "Pedro Bernardi + Almir Chediak Vol. 1 e 2",
+            timeLabel: "3:58–4:25 / 9:30–10:45",
+            url: "https://youtu.be/cphif-RR6Qs?t=570",
+            desc: "Toque a escala e suas terças apenas em duas cordas (ex.: 1 e 2) para destravar a visão horizontal. Crie melodias de 4–8 compassos com saltos, pausas e repetições rítmicas.",
+            goal: "10 min · Vocabulário e fraseado"
+          },
+          {
+            id: "mu3",
+            title: "Treino de ouvido + gravação para autoavaliação",
+            source: "Pedro Bernardi (10:22) & Marcos Kaiser (7:35)",
+            timeLabel: "7:35–8:40",
+            url: "https://youtu.be/hqdNkcEgvbA?t=455",
+            desc: "Tire um trecho curto de ouvido sem ajuda e grave sua execução. Ouça cerca de 30 minutos depois (fora do instrumento) para avaliar tempo, dinâmica e limpeza com atenção plena.",
+            goal: "5–10 min · Percepção crítica"
+          }
+        ]
+      }
+    };
+
+    const ALL_EXERCISES = Object.values(CHAPTERS).flatMap(ch => ch.exercises);
+
+    // Ciclo das 12 tonalidades maiores (começando em E maior como no exemplo de Pedro Bernardi)
+    const CAGED_CYCLE = [
+      { key: "E Maior", rel: "C#m", shapes: "E ↔ D (e C)", chords: ["E", "F#m", "G#m", "A", "B", "C#m", "D#°"], prog: "E – C#m – A – B" },
+      { key: "A Maior", rel: "F#m", shapes: "A ↔ G", chords: ["A", "Bm", "C#m", "D", "E", "F#m", "G#°"], prog: "A – F#m – D – E" },
+      { key: "D Maior", rel: "Bm", shapes: "D ↔ C", chords: ["D", "Em", "F#m", "G", "A", "Bm", "C#°"], prog: "D – Bm – G – A" },
+      { key: "G Maior", rel: "Em", shapes: "G ↔ E", chords: ["G", "Am", "Bm", "C", "D", "Em", "F#°"], prog: "G – Em – C – D" },
+      { key: "C Maior", rel: "Am", shapes: "C ↔ A", chords: ["C", "Dm", "Em", "F", "G", "Am", "B°"], prog: "C – Am – F – G" },
+      { key: "F Maior", rel: "Dm", shapes: "F (E) ↔ D", chords: ["F", "Gm", "Am", "Bb", "C", "Dm", "E°"], prog: "F – Dm – Bb – C" },
+      { key: "Bb Maior", rel: "Gm", shapes: "A ↔ G", chords: ["Bb", "Cm", "Dm", "Eb", "F", "Gm", "A°"], prog: "Bb – Gm – Eb – F" },
+      { key: "Eb Maior", rel: "Cm", shapes: "C ↔ A", chords: ["Eb", "Fm", "Gm", "Ab", "Bb", "Cm", "D°"], prog: "Eb – Cm – Ab – Bb" },
+      { key: "Ab Maior", rel: "Fm", shapes: "G ↔ E", chords: ["Ab", "Bbm", "Cm", "Db", "Eb", "Fm", "G°"], prog: "Ab – Fm – Db – Eb" },
+      { key: "Db Maior", rel: "Bbm", shapes: "C ↔ A", chords: ["Db", "Ebm", "Fm", "Gb", "Ab", "Bbm", "C°"], prog: "Db – Bbm – Gb – Ab" },
+      { key: "Gb / F# Maior", rel: "Ebm / D#m", shapes: "E ↔ D", chords: ["F#", "G#m", "A#m", "B", "C#", "D#m", "E#°"], prog: "F# – D#m – B – C#" },
+      { key: "B Maior", rel: "G#m", shapes: "A ↔ G", chords: ["B", "C#m", "D#m", "E", "F#", "G#m", "A#°"], prog: "B – G#m – E – F#" }
+    ];
+
+    const DAY_PLANS = {
+      A: [
+        "10 min · Técnica: Cromático (5 min) + Pentatônica / CAGED (5 min)",
+        "10 min · Harmonia: Tríades em 3 inversões (5 min) + Progressão na menor região (5 min)",
+        "10 min · Musicalidade: Fraseado não linear sobre backing track + gravação curta"
+      ],
+      B: [
+        "10 min · Mãos: Punho 75 BPM com acentos (5 min) + E7(9) pressão/soltura (5 min)",
+        "10 min · Ritmo: Levada Funk 110 BPM / Ghost notes (5 min) + Campo harmônico CAGED (5 min)",
+        "10 min · Musicalidade: Rearranjo de música conhecida na mesma região do braço"
+      ],
+      C: [
+        "10 min · Expressão: Bends nos 4 dedos (5 min) + Vibrato controlado (5 min)",
+        "10 min · Braço/Repertório: Escala e terças em 2 cordas (5 min) + Trecho difícil (5 min)",
+        "10 min · Ouvido: Tirar trecho de ouvido (5 min) + Compor riff ou groove em Am (5 min)"
+      ]
+    };
+
+    const DEFAULT_GROOVE = [1,0,0,1, 0,0,1,0, 0,0,1,0, 0,1,0,0];
+    const STEP_LABELS = ["1","e","&","a","2","e","&","a","3","e","&","a","4","e","&","a"];
+    let groove = [...DEFAULT_GROOVE];
+    let currentTab = "md";
+    let currentDay = "A";
+    let completed = {};
+    let bpmLogs = [];
+    let cycleStartDate = getMondayISO(new Date());
+    let selectedWeekOffset = 0;
+    let bpmFilter = "all";
+    let bpmChartInstance = null;
+
+    function getMondayISO(d) {
+      const date = new Date(d);
+      const day = date.getDay();
+      const diff = date.getDate() - day + (day === 0 ? -6 : 1);
+      date.setDate(diff);
+      return date.toISOString().slice(0, 10);
+    }
+
+    function addDays(isoStr, days) {
+      const d = new Date(isoStr + "T12:00:00");
+      d.setDate(d.getDate() + days);
+      return d;
+    }
+
+    function fmtBR(dateObj) {
+      return dateObj.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+    }
+
+    function getCurrentWeekIndex() {
+      const start = new Date(cycleStartDate + "T12:00:00");
+      const now = new Date();
+      const diffWeeks = Math.floor((now - start) / (7 * 24 * 60 * 60 * 1000));
+      return ((diffWeeks % 12) + 12) % 12;
+    }
+
+    function loadState() {
+      try {
+        const s1 = localStorage.getItem("guitarra_progresso_v1");
+        if (s1) completed = JSON.parse(s1);
+        const s2 = localStorage.getItem("guitarra_bpm_logs_v1");
+        if (s2) bpmLogs = JSON.parse(s2);
+        const s3 = localStorage.getItem("guitarra_cycle_start_v1");
+        if (s3) cycleStartDate = s3;
+      } catch (e) {}
+    }
+
+    function persistState() {
+      try {
+        localStorage.setItem("guitarra_progresso_v1", JSON.stringify(completed));
+        localStorage.setItem("guitarra_bpm_logs_v1", JSON.stringify(bpmLogs));
+        localStorage.setItem("guitarra_cycle_start_v1", cycleStartDate);
+      } catch (e) {}
+    }
+
+    function updateHeaderBadge() {
+      const idx = getCurrentWeekIndex();
+      document.getElementById("header-scale-name").textContent = CAGED_CYCLE[idx].key;
+    }
+
+    function saveProgress() {
+      persistState();
+      const total = ALL_EXERCISES.length;
+      const done = Object.values(completed).filter(Boolean).length;
+      document.getElementById("progress-text").textContent = `${done} / ${total} exercícios`;
+      document.getElementById("progress-bar").style.width = `${Math.round((done / total) * 100)}%`;
+    }
+
+    function renderDayPlan() {
+      document.querySelectorAll(".day-btn").forEach(btn => {
+        const active = btn.dataset.day === currentDay;
+        btn.className = active
+          ? "day-btn px-3 py-1.5 text-xs font-semibold rounded-lg border border-amber-700 bg-amber-700 text-white"
+          : "day-btn px-3 py-1.5 text-xs font-semibold rounded-lg border border-stone-300 bg-white text-zinc-700 hover:bg-stone-100";
+      });
+      const list = document.getElementById("day-plan-list");
+      list.innerHTML = DAY_PLANS[currentDay].map(item => `<li class="flex items-start gap-2"><span class="text-amber-700 font-bold">•</span><span>${item}</span></li>`).join("");
+    }
+
+    function renderGroove(activeStep = -1) {
+      const grid = document.getElementById("groove-grid");
+      grid.innerHTML = "";
+      groove.forEach((val, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `h-11 rounded-md border text-[11px] font-bold transition ${val ? "step-on" : "bg-stone-100 border-stone-300 text-zinc-500"} ${idx === activeStep ? "ring-2 ring-zinc-900 scale-105" : ""}`;
+        btn.textContent = STEP_LABELS[idx];
+        btn.addEventListener("click", () => {
+          groove[idx] = groove[idx] ? 0 : 1;
+          renderGroove(currentStep);
+        });
+        grid.appendChild(btn);
+      });
+    }
+
+    function renderCagedAndBpm(container) {
+      const currentIdx = getCurrentWeekIndex();
+      const activeIdx = selectedWeekOffset === null ? currentIdx : selectedWeekOffset;
+      const selectedScale = CAGED_CYCLE[activeIdx];
+      const todayISO = new Date().toISOString().slice(0, 10);
+
+      const weeksHtml = CAGED_CYCLE.map((item, idx) => {
+        const wStart = addDays(cycleStartDate, idx * 7);
+        const wEnd = addDays(cycleStartDate, idx * 7 + 6);
+        const isTodayWeek = idx === currentIdx;
+        const isSelected = idx === activeIdx;
+        return `
+          <button type="button" data-week="${idx}" class="week-card text-left p-3 rounded-lg border transition ${
+            isSelected
+              ? "border-amber-700 bg-amber-50 ring-2 ring-amber-600/30"
+              : isTodayWeek
+              ? "border-amber-500 bg-white"
+              : "border-stone-200 bg-stone-50 hover:bg-white"
+          }">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[11px] font-semibold uppercase text-zinc-500">Sem. ${idx + 1}</span>
+              ${isTodayWeek ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-700 text-white font-bold">ATUAL</span>' : ""}
+            </div>
+            <p class="text-sm font-bold text-zinc-900 mt-0.5">${item.key}</p>
+            <p class="text-[11px] text-zinc-500 mt-0.5">${fmtBR(wStart)} – ${fmtBR(wEnd)}</p>
+          </button>`;
+      }).join("");
+
+      const filteredLogs = bpmFilter === "all"
+        ? [...bpmLogs]
+        : bpmLogs.filter(l => l.exId === bpmFilter);
+      filteredLogs.sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
+
+      const logsRowsHtml = filteredLogs.length === 0
+        ? `<tr><td colspan="5" class="py-5 text-center text-sm text-zinc-500">Nenhum BPM registrado ainda. Adicione seu primeiro treino acima para acompanhar sua evolução!</td></tr>`
+        : filteredLogs.map(log => {
+            const ex = ALL_EXERCISES.find(e => e.id === log.exId);
+            const exName = ex ? ex.title : log.exId;
+            return `
+              <tr class="border-t border-stone-200">
+                <td class="py-2.5 pr-3 text-xs font-mono text-zinc-600 whitespace-nowrap">${log.date.split("-").reverse().join("/")}</td>
+                <td class="py-2.5 pr-3 text-xs font-semibold text-zinc-900">${exName}</td>
+                <td class="py-2.5 pr-3 text-xs font-mono font-bold text-amber-800 whitespace-nowrap">${log.bpm} BPM</td>
+                <td class="py-2.5 pr-3 text-xs text-zinc-600">${log.note || "—"}</td>
+                <td class="py-2.5 text-right">
+                  <button type="button" data-del-log="${log.id}" class="del-log-btn text-xs text-red-700 hover:underline font-semibold">Remover</button>
+                </td>
+              </tr>`;
+          }).join("");
+
+      container.innerHTML = `
+        <!-- Calendário CAGED -->
+        <div class="bg-white rounded-xl border border-stone-200 p-5 shadow-sm space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+              <h2 class="text-xl font-bold text-zinc-900">Calendário — Escala da Semana (CAGED)</h2>
+              <p class="text-sm text-zinc-600">Ciclo de 12 tonalidades seguindo o método de Pedro Bernardi. Clique em qualquer semana para ver os formatos e o campo harmônico.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <label for="cycle-start-input" class="text-xs font-semibold text-zinc-600 whitespace-nowrap">Início do ciclo:</label>
+              <input id="cycle-start-input" type="date" value="${cycleStartDate}" class="px-2.5 py-1.5 rounded-lg border border-stone-300 text-xs font-mono">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5">
+            ${weeksHtml}
+          </div>
+
+          <!-- Detalhe da semana selecionada -->
+          <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <p class="text-[11px] font-bold uppercase text-amber-800">Tonalidade Selecionada</p>
+              <p class="text-xl font-bold text-zinc-900 mt-0.5">${selectedScale.key}</p>
+              <p class="text-xs text-zinc-700 mt-0.5">Relativa menor: <strong>${selectedScale.rel}</strong></p>
+            </div>
+            <div>
+              <p class="text-[11px] font-bold uppercase text-amber-800">Posições CAGED Sugeridas</p>
+              <p class="text-base font-bold text-zinc-900 mt-0.5">${selectedScale.shapes}</p>
+              <p class="text-xs text-zinc-700 mt-0.5">Progressão exemplo: <strong>${selectedScale.prog}</strong></p>
+            </div>
+            <div>
+              <p class="text-[11px] font-bold uppercase text-amber-800">Campo Harmônico (I – VII)</p>
+              <div class="flex flex-wrap gap-1.5 mt-1.5">
+                ${selectedScale.chords.map((c, i) => `<span class="px-2 py-0.5 rounded bg-white border border-amber-300 text-xs font-semibold text-zinc-900">${["I","ii","iii","IV","V","vi","vii°"][i]}: ${c}</span>`).join("")}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Registro e Histórico de BPM -->
+        <div class="bg-white rounded-xl border border-stone-200 p-5 shadow-sm space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div>
+              <h2 class="text-xl font-bold text-zinc-900">Registro &amp; Evolução de BPM</h2>
+              <p class="text-sm text-zinc-600">Salve o andamento alcançado em cada exercício para acompanhar seu progresso ao longo das semanas.</p>
+            </div>
+            <div class="flex gap-2">
+              <button type="button" id="export-backup" class="px-3 py-1.5 rounded-lg border border-stone-300 hover:bg-stone-100 text-xs font-semibold text-zinc-700">Exportar backup</button>
+              <label class="px-3 py-1.5 rounded-lg border border-stone-300 hover:bg-stone-100 text-xs font-semibold text-zinc-700 cursor-pointer">
+                Importar backup
+                <input type="file" id="import-backup" accept="application/json" class="hidden">
+              </label>
+            </div>
+          </div>
+
+          <form id="bpm-form" class="grid grid-cols-1 md:grid-cols-12 gap-3 bg-stone-50 p-4 rounded-xl border border-stone-200">
+            <div class="md:col-span-5">
+              <label for="bpm-ex-select" class="block text-xs font-semibold text-zinc-700 mb-1">Exercício</label>
+              <select id="bpm-ex-select" class="w-full px-3 py-2 rounded-lg border border-stone-300 bg-white text-xs sm:text-sm">
+                ${ALL_EXERCISES.map(ex => `<option value="${ex.id}">${ex.title}</option>`).join("")}
+              </select>
+            </div>
+            <div class="md:col-span-2">
+              <label for="bpm-input" class="block text-xs font-semibold text-zinc-700 mb-1">BPM</label>
+              <input id="bpm-input" type="number" min="30" max="240" value="${bpm}" required class="w-full px-3 py-2 rounded-lg border border-stone-300 bg-white text-sm font-mono font-bold">
+            </div>
+            <div class="md:col-span-2">
+              <label for="bpm-date" class="block text-xs font-semibold text-zinc-700 mb-1">Data</label>
+              <input id="bpm-date" type="date" value="${todayISO}" required class="w-full px-2.5 py-2 rounded-lg border border-stone-300 bg-white text-xs font-mono">
+            </div>
+            <div class="md:col-span-3">
+              <label for="bpm-note" class="block text-xs font-semibold text-zinc-700 mb-1">Observação (opcional)</label>
+              <input id="bpm-note" type="text" placeholder="Ex.: som limpo, E7(9)" class="w-full px-3 py-2 rounded-lg border border-stone-300 bg-white text-xs sm:text-sm">
+            </div>
+            <div class="md:col-span-12 flex items-center justify-between gap-2 pt-1">
+              <span id="bpm-toast" class="text-xs font-semibold text-emerald-700"></span>
+              <button type="submit" class="px-4 py-2 rounded-lg bg-amber-700 hover:bg-amber-800 text-white text-sm font-semibold">Registrar BPM</button>
+            </div>
+          </form>
+
+          <!-- Filtro e Gráfico -->
+          <div class="space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="text-sm font-bold text-zinc-900">Gráfico de Evolução</h3>
+              <select id="bpm-filter-select" class="px-3 py-1.5 rounded-lg border border-stone-300 bg-white text-xs">
+                <option value="all" ${bpmFilter === "all" ? "selected" : ""}>Todos os exercícios</option>
+                ${ALL_EXERCISES.map(ex => `<option value="${ex.id}" ${bpmFilter === ex.id ? "selected" : ""}>${ex.title}</option>`).join("")}
+              </select>
+            </div>
+            <div class="relative h-64 bg-stone-50 rounded-xl border border-stone-200 p-3">
+              <canvas id="bpm-chart"></canvas>
+            </div>
+          </div>
+
+          <!-- Tabela de histórico -->
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="text-[11px] uppercase tracking-wider text-zinc-500 border-b-2 border-stone-200">
+                  <th class="py-2 pr-3">Data</th>
+                  <th class="py-2 pr-3">Exercício</th>
+                  <th class="py-2 pr-3">BPM</th>
+                  <th class="py-2 pr-3">Observação</th>
+                  <th class="py-2 text-right">Ação</th>
+                </tr>
+              </thead>
+              <tbody>${logsRowsHtml}</tbody>
+            </table>
+          </div>
+        </div>
+      `;
+
+      // Eventos do Calendário CAGED
+      container.querySelectorAll(".week-card").forEach(card => {
+        card.addEventListener("click", () => {
+          selectedWeekOffset = Number(card.dataset.week);
+          renderCagedAndBpm(container);
+        });
+      });
+
+      document.getElementById("cycle-start-input").addEventListener("change", e => {
+        if (e.target.value) {
+          cycleStartDate = e.target.value;
+          selectedWeekOffset = getCurrentWeekIndex();
+          persistState();
+          updateHeaderBadge();
+          renderCagedAndBpm(container);
+        }
+      });
+
+      // Evento de registro de BPM
+      document.getElementById("bpm-form").addEventListener("submit", e => {
+        e.preventDefault();
+        const exId = document.getElementById("bpm-ex-select").value;
+        const val = Number(document.getElementById("bpm-input").value);
+        const date = document.getElementById("bpm-date").value || todayISO;
+        const note = document.getElementById("bpm-note").value.trim();
+        if (!val || val < 30 || val > 240) return;
+        bpmLogs.push({ id: Date.now(), exId, bpm: val, date, note });
+        persistState();
+        renderCagedAndBpm(container);
+        const toast = document.getElementById("bpm-toast");
+        if (toast) toast.textContent = `✓ Registrado ${val} BPM com sucesso!`;
+      });
+
+      // Filtro do histórico
+      document.getElementById("bpm-filter-select").addEventListener("change", e => {
+        bpmFilter = e.target.value;
+        renderCagedAndBpm(container);
+      });
+
+      // Remover item
+      container.querySelectorAll(".del-log-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const id = Number(btn.dataset.delLog);
+          bpmLogs = bpmLogs.filter(l => l.id !== id);
+          persistState();
+          renderCagedAndBpm(container);
+        });
+      });
+
+      // Exportar backup JSON
+      document.getElementById("export-backup").addEventListener("click", () => {
+        const data = { completed, bpmLogs, cycleStartDate };
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "backup_guitarra_30min.json";
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+
+      // Importar backup JSON
+      document.getElementById("import-backup").addEventListener("change", e => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = ev => {
+          try {
+            const parsed = JSON.parse(ev.target.result);
+            if (parsed.completed) completed = parsed.completed;
+            if (Array.isArray(parsed.bpmLogs)) bpmLogs = parsed.bpmLogs;
+            if (parsed.cycleStartDate) cycleStartDate = parsed.cycleStartDate;
+            persistState();
+            saveProgress();
+            updateHeaderBadge();
+            renderCagedAndBpm(container);
+          } catch (err) {
+            const toast = document.getElementById("bpm-toast");
+            if (toast) toast.textContent = "Arquivo de backup inválido.";
+          }
+        };
+        reader.readAsText(file);
+      });
+
+      // Renderizar gráfico Chart.js
+      if (bpmChartInstance) {
+        bpmChartInstance.destroy();
+        bpmChartInstance = null;
+      }
+      const chartEl = document.getElementById("bpm-chart");
+      if (typeof Chart !== "undefined" && chartEl) {
+        const chartLogs = [...filteredLogs].sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id);
+        const labels = chartLogs.length
+          ? chartLogs.map(l => l.date.split("-").reverse().slice(0, 2).join("/"))
+          : ["Sem registros"];
+        const values = chartLogs.length ? chartLogs.map(l => l.bpm) : [0];
+        bpmChartInstance = new Chart(chartEl, {
+          type: "line",
+          data: {
+            labels,
+            datasets: [{
+              label: "BPM registrado",
+              data: values,
+              borderColor: "#b45309",
+              backgroundColor: "rgba(180, 83, 9, 0.14)",
+              tension: 0.25,
+              fill: true,
+              pointRadius: 4,
+              pointBackgroundColor: "#b45309"
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false }
+            },
+            scales: {
+              y: {
+                beginAtZero: false,
+                suggestedMin: 50,
+                suggestedMax: 120,
+                title: { display: true, text: "BPM" }
+              }
+            }
+          }
+        });
+      }
+    }
+
+    function renderTab() {
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        const active = btn.dataset.tab === currentTab;
+        btn.className = active
+          ? "tab-btn tab-active px-3.5 py-2 rounded-lg border border-amber-700 text-xs sm:text-sm font-semibold"
+          : "tab-btn px-3.5 py-2 rounded-lg border border-stone-300 bg-white text-zinc-700 text-xs sm:text-sm font-semibold hover:bg-stone-100";
+      });
+
+      const container = document.getElementById("chapter-content");
+      if (currentTab === "caged_bpm") {
+        renderCagedAndBpm(container);
+        return;
+      }
+
+      if (currentTab === "bib") {
+        container.innerHTML = `
+          <div class="bg-white rounded-xl border border-stone-200 p-6 shadow-sm space-y-4">
+            <h2 class="text-xl font-bold text-zinc-900">Bibliografia &amp; Vídeos de Referência</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="p-4 rounded-lg bg-amber-50 border border-amber-200">
+                <p class="text-xs font-bold text-amber-800 uppercase">Livro Base · Volume 1</p>
+                <h3 class="font-bold text-zinc-900 mt-1">Almir Chediak — Harmonia e Improvisação Vol. 1</h3>
+                <p class="text-xs text-zinc-700 mt-1">364 págs. · Editora Lumiar (ISBN 9788574072630). Elementos básicos, formação de acordes, modulação, harmonia modal, harmonia funcional e escalas dos acordes.</p>
+              </div>
+              <div class="p-4 rounded-lg bg-amber-50 border border-amber-200">
+                <p class="text-xs font-bold text-amber-800 uppercase">Livro Base · Volume 2</p>
+                <h3 class="font-bold text-zinc-900 mt-1">Almir Chediak — Harmonia e Improvisação Vol. 2</h3>
+                <p class="text-xs text-zinc-700 mt-1">396 págs. · Editora Lumiar. Progressões e clichês harmônicos (IIm7–V7–I, IIm7(b5)–V7(b9)–Im7, SubV7), marchas modulantes e 70 músicas populares harmonizadas e analisadas.</p>
+              </div>
+            </div>
+            <div class="pt-2">
+              <h3 class="text-sm font-bold text-zinc-900 mb-2">Vídeos &amp; Playlist utilizados</h3>
+              <ul class="space-y-2 text-sm">
+                <li>• <a href="https://www.youtube.com/watch?v=cphif-RR6Qs" target="_blank" rel="noopener" class="text-amber-800 font-semibold hover:underline">Pedro Bernardi — Só tem 30 MINUTOS por dia? TREINE ISSO na guitarra!</a> (11m47s)</li>
+                <li>• <a href="https://www.youtube.com/watch?v=2DIQaWc-hBo" target="_blank" rel="noopener" class="text-amber-800 font-semibold hover:underline">Atelier de La Musique — Levada de funk na guitarra (Dica do Minuto #289)</a> (2m55s)</li>
+                <li>• <a href="https://www.youtube.com/playlist?list=PLtMPGWFL386JwK-Iw0Vod4197YPwO2w1i" target="_blank" rel="noopener" class="text-amber-800 font-semibold hover:underline">Marcelo Naudi — Playlist: Curso completo e gratuito de guitarra (aula 1 a 50)</a></li>
+                <li>• <a href="https://www.youtube.com/watch?v=hqdNkcEgvbA" target="_blank" rel="noopener" class="text-amber-800 font-semibold hover:underline">Marcos Kaiser — O exercício SUPREMO para VIOLÃO</a> (8m59s)</li>
+                <li>• <a href="https://www.youtube.com/watch?v=QuCUi_S55rg" target="_blank" rel="noopener" class="text-amber-800 font-semibold hover:underline">Cifra Club / Cacau Santos — GROOVE NA GUITARRA</a> (6m25s)</li>
+              </ul>
+            </div>
+          </div>`;
+        return;
+      }
+
+      const ch = CHAPTERS[currentTab];
+      container.innerHTML = `
+        <div class="bg-white rounded-xl border border-stone-200 p-5 shadow-sm">
+          <h2 class="text-xl font-bold text-zinc-900">${ch.title}</h2>
+          <p class="text-sm text-zinc-600 mt-0.5">${ch.subtitle}</p>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          ${ch.exercises.map(ex => {
+            const checked = !!completed[ex.id];
+            const exLogs = bpmLogs.filter(l => l.exId === ex.id);
+            const lastBpm = exLogs.length ? exLogs[exLogs.length - 1].bpm : null;
+            return `
+              <article class="bg-white rounded-xl border ${checked ? "border-amber-500 bg-amber-50/40" : "border-stone-200"} p-5 shadow-sm flex flex-col justify-between gap-4">
+                <div>
+                  <div class="flex items-start justify-between gap-2">
+                    <span class="text-[11px] font-semibold uppercase tracking-wide text-amber-800">${ex.goal}</span>
+                    <input type="checkbox" data-ex="${ex.id}" ${checked ? "checked" : ""} class="ex-check w-4 h-4 accent-amber-700 cursor-pointer mt-0.5" aria-label="Marcar ${ex.title} como concluído">
+                  </div>
+                  <h3 class="text-base font-bold text-zinc-900 mt-1.5">${ex.title}</h3>
+                  <p class="text-xs text-zinc-500 mt-0.5">${ex.source}</p>
+                  <p class="text-sm text-zinc-700 mt-3 leading-relaxed">${ex.desc}</p>
+                  ${lastBpm ? `<p class="text-xs font-semibold text-amber-800 mt-2">Último BPM: ${lastBpm}</p>` : ""}
+                </div>
+                <div class="flex flex-col gap-2">
+                  <a href="${ex.url}" target="_blank" rel="noopener" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-zinc-900 hover:bg-amber-800 text-white text-xs font-semibold transition">
+                    ▶ Abrir trecho (${ex.timeLabel})
+                  </a>
+                  <button type="button" data-log-ex="${ex.id}" class="quick-log-btn px-3 py-1.5 rounded-lg border border-stone-300 hover:bg-stone-100 text-zinc-700 text-xs font-semibold transition">
+                    + Registrar BPM deste exercício
+                  </button>
+                </div>
+              </article>`;
+          }).join("")}
+        </div>`;
+
+      container.querySelectorAll(".ex-check").forEach(cb => {
+        cb.addEventListener("change", () => {
+          completed[cb.dataset.ex] = cb.checked;
+          saveProgress();
+          renderTab();
+        });
+      });
+
+      container.querySelectorAll(".quick-log-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const exId = btn.dataset.logEx;
+          bpmFilter = exId;
+          currentTab = "caged_bpm";
+          renderTab();
+          const sel = document.getElementById("bpm-ex-select");
+          if (sel) sel.value = exId;
+          const inp = document.getElementById("bpm-input");
+          if (inp) inp.focus();
+        });
+      });
+    }
+
+    // Timer 30 min
+    let secondsLeft = 30 * 60;
+    let timerId = null;
+    function updateTimerUI() {
+      const m = String(Math.floor(secondsLeft / 60)).padStart(2, "0");
+      const s = String(secondsLeft % 60).padStart(2, "0");
+      document.getElementById("timer-display").textContent = `${m}:${s}`;
+      const lbl = document.getElementById("timer-block-label");
+      if (secondsLeft > 20 * 60) lbl.textContent = "Bloco 1 · Técnica & Pulso (10 min)";
+      else if (secondsLeft > 10 * 60) lbl.textContent = "Bloco 2 · Ritmo / Harmonia (10 min)";
+      else if (secondsLeft > 0) lbl.textContent = "Bloco 3 · Musicalidade & Ouvido (10 min)";
+      else lbl.textContent = "Sessão de 30 minutos concluída!";
+    }
+    document.getElementById("timer-toggle").addEventListener("click", () => {
+      const btn = document.getElementById("timer-toggle");
+      if (timerId) {
+        clearInterval(timerId);
+        timerId = null;
+        btn.textContent = "Retomar";
+      } else {
+        btn.textContent = "Pausar";
+        timerId = setInterval(() => {
+          if (secondsLeft > 0) { secondsLeft--; updateTimerUI(); }
+          else { clearInterval(timerId); timerId = null; btn.textContent = "Iniciar"; }
+        }, 1000);
+      }
+    });
+    document.getElementById("timer-reset").addEventListener("click", () => {
+      if (timerId) { clearInterval(timerId); timerId = null; }
+      secondsLeft = 30 * 60;
+      document.getElementById("timer-toggle").textContent = "Iniciar";
+      updateTimerUI();
+    });
+
+    // Metrônomo / Groove Audio
+    let audioCtx = null;
+    let metroId = null;
+    let currentStep = -1;
+    let bpm = 75;
+    function playClick(accent, isBeat) {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      if (accent) {
+        osc.frequency.value = isBeat ? 980 : 760;
+        gain.gain.setValueAtTime(0.24, audioCtx.currentTime);
+      } else {
+        osc.frequency.value = isBeat ? 420 : 280;
+        gain.gain.setValueAtTime(isBeat ? 0.09 : 0.04, audioCtx.currentTime);
+      }
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.07);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.075);
+    }
+    function startMetro() {
+      if (metroId) clearInterval(metroId);
+      const stepMs = (60 / bpm / 4) * 1000;
+      metroId = setInterval(() => {
+        currentStep = (currentStep + 1) % 16;
+        playClick(groove[currentStep] === 1, currentStep % 4 === 0);
+        renderGroove(currentStep);
+      }, stepMs);
+    }
+    document.getElementById("metro-toggle").addEventListener("click", () => {
+      const btn = document.getElementById("metro-toggle");
+      if (metroId) {
+        clearInterval(metroId);
+        metroId = null;
+        currentStep = -1;
+        btn.textContent = "Tocar";
+        renderGroove(-1);
+      } else {
+        btn.textContent = "Parar";
+        startMetro();
+      }
+    });
+    document.getElementById("bpm-slider").addEventListener("input", e => {
+      bpm = Number(e.target.value);
+      document.getElementById("bpm-value").textContent = `${bpm} BPM`;
+      if (metroId) startMetro();
+    });
+    document.querySelectorAll(".preset-bpm").forEach(btn => {
+      btn.addEventListener("click", () => {
+        bpm = Number(btn.dataset.bpm);
+        document.getElementById("bpm-slider").value = bpm;
+        document.getElementById("bpm-value").textContent = `${bpm} BPM`;
+        if (metroId) startMetro();
+      });
+    });
+    document.getElementById("reset-groove").addEventListener("click", () => {
+      groove = [...DEFAULT_GROOVE];
+      renderGroove(currentStep);
+    });
+
+    // Atalho do badge de escala da semana no header
+    document.getElementById("quick-scale-badge").addEventListener("click", () => {
+      selectedWeekOffset = getCurrentWeekIndex();
+      currentTab = "caged_bpm";
+      renderTab();
+    });
+
+    // Event bindings
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        currentTab = btn.dataset.tab;
+        renderTab();
+      });
+    });
+    document.querySelectorAll(".day-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        currentDay = btn.dataset.day;
+        renderDayPlan();
+      });
+    });
+
+    loadState();
+    selectedWeekOffset = getCurrentWeekIndex();
+    updateHeaderBadge();
+    renderDayPlan();
+    renderGroove();
+    renderTab();
+    saveProgress();
+    updateTimerUI();
+  </script>
+</body>
+</html>

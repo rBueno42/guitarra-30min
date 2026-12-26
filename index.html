@@ -115,7 +115,9 @@
 
     <!-- Navegação por Capítulos -->
     <nav class="flex flex-wrap gap-2 border-b border-stone-200 pb-3" id="chapter-tabs">
-      <button type="button" data-tab="md" class="tab-btn tab-active px-3.5 py-2 rounded-lg border border-stone-300 text-xs sm:text-sm font-semibold">1. Mão Direita</button>
+      <button type="button" data-tab="today" class="tab-btn tab-active px-3.5 py-2 rounded-lg border border-amber-700 text-xs sm:text-sm font-semibold">Hoje (Sessão)</button>
+      <button type="button" data-tab="rhythms" class="tab-btn px-3.5 py-2 rounded-lg border border-stone-300 bg-white text-zinc-700 text-xs sm:text-sm font-semibold hover:bg-stone-100">Ritmos (Capítulos)</button>
+      <button type="button" data-tab="md" class="tab-btn px-3.5 py-2 rounded-lg border border-stone-300 bg-white text-zinc-700 text-xs sm:text-sm font-semibold hover:bg-stone-100">1. Mão Direita</button>
       <button type="button" data-tab="me" class="tab-btn px-3.5 py-2 rounded-lg border border-stone-300 bg-white text-zinc-700 text-xs sm:text-sm font-semibold hover:bg-stone-100">2. Mão Esquerda</button>
       <button type="button" data-tab="misto" class="tab-btn px-3.5 py-2 rounded-lg border border-stone-300 bg-white text-zinc-700 text-xs sm:text-sm font-semibold hover:bg-stone-100">3. Misto</button>
       <button type="button" data-tab="ritmo" class="tab-btn px-3.5 py-2 rounded-lg border border-stone-300 bg-white text-zinc-700 text-xs sm:text-sm font-semibold hover:bg-stone-100">4. Ritmo &amp; Groove</button>
@@ -128,6 +130,10 @@
 
     <!-- Conteúdo do Capítulo Ativo -->
     <section id="chapter-content" class="space-y-4"></section>
+    <footer class="pt-4 border-t border-stone-200 flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-500">
+      <span>Caderno Interativo de Estudos · Guitarra &amp; Violão</span>
+      <span id="app-version-label" class="font-mono font-semibold text-zinc-600">v3.0 · Sessão Guiada &amp; Ritmos</span>
+    </footer>
   </main>
 
   <script>
@@ -402,12 +408,74 @@
       ]
     };
 
+    const RHYTHM_CHAPTERS = [
+      {
+        id: "pop_rock",
+        num: 1,
+        name: "Pop & Rock",
+        subdiv: "Colcheias (pulso reto)",
+        defaultBpm: 90,
+        pattern: [1,0,0,0, 1,0,1,0, 0,0,1,0, 1,0,1,0],
+        source: "Pedro Bernardi (divisão rítmica & transições)",
+        levels: [
+          "Nível 1 (Pulso): cordas abafadas em colcheias contínuas com metrônomo lento, acentuando tempos 1 e 3.",
+          "Nível 2 (1 acorde): aplique a levada em um único acorde (ex.: E ou A) com palm mute leve no tempo 2 e 4.",
+          "Nível 3 (Música): troque entre 2 a 4 acordes da sua Escala da Semana sem perder o pulso."
+        ]
+      },
+      {
+        id: "blues",
+        num: 2,
+        name: "Blues",
+        subdiv: "Tercinas / Shuffle (swing)",
+        defaultBpm: 80,
+        pattern: [1,0,0,1, 1,0,0,1, 1,0,0,1, 1,0,0,1],
+        source: "Base rítmica & progressão I7–IV7–V7",
+        levels: [
+          "Nível 1 (Pulso): sinta o balanço ternário (1-uh 2-uh 3-uh 4-uh) com a mão direita abafando as cordas.",
+          "Nível 2 (1 acorde): toque o shuffle em E7 ou A7 com acento firme no primeiro toque de cada tempo.",
+          "Nível 3 (Música): conduza um blues de 12 compassos (I7 – IV7 – V7) na tonalidade da semana."
+        ]
+      },
+      {
+        id: "funk",
+        num: 3,
+        name: "Funk & Groove",
+        subdiv: "Semicolcheias + Ghost Notes",
+        defaultBpm: 75,
+        pattern: [1,0,0,1, 0,0,1,0, 0,0,1,0, 0,1,0,0],
+        source: "Atelier de La Musique (Danilo Toledo) & Cacau Santos",
+        levels: [
+          "Nível 1 (Pulso): 4 semicolcheias contínuas no punho (↓ ↑ ↓ ↑), acentuando 1ª, 2ª, 3ª e 4ª isoladamente.",
+          "Nível 2 (1 acorde): levada de funk em E7(9) alternando pressão/soltura e ghost notes (ou groove em Am).",
+          "Nível 3 (Música): evolua de 75 BPM até 110 BPM aplicando acentuações em dois acordes da semana."
+        ]
+      },
+      {
+        id: "samba",
+        num: 4,
+        name: "Samba & Levadas Brasileiras",
+        subdiv: "Síncopa (acentos antecipados)",
+        defaultBpm: 75,
+        pattern: [1,0,0,1, 0,1,0,0, 1,0,0,1, 0,1,0,0],
+        source: "Independência rítmica e síncopa brasileira",
+        levels: [
+          "Nível 1 (Pulso): marque o tempo 1 e 3 no baixo e sinta o ataque sincopado fora da cabeça do tempo.",
+          "Nível 2 (1 acorde): pratique a levada em Am ou C, mantendo o polegar constante e o acorde leve.",
+          "Nível 3 (Música): conduza uma cadência II–V–I (Chediak Vol. 2) na região mais compacta do braço."
+        ]
+      }
+    ];
+
+    const CYCLE_ORDER = ["A", "B", "C", "REST"];
+    const CYCLE_LABELS = { A: "Dia A · Base & Tríades", B: "Dia B · Ritmo & Campo Harmônico", C: "Dia C · Expressão & Ouvido", REST: "Descanso / Livre" };
+
     const DEFAULT_GROOVE = [1,0,0,1, 0,0,1,0, 0,0,1,0, 0,1,0,0];
     const STEP_LABELS = ["1","e","&","a","2","e","&","a","3","e","&","a","4","e","&","a"];
 
     // Estado geral
     let groove = [...DEFAULT_GROOVE];
-    let currentTab = "md";
+    let currentTab = "today";
     let currentDay = "A";
     let completed = {};
     let bpmLogs = [];
@@ -415,6 +483,55 @@
     let selectedWeekOffset = 0;
     let bpmFilter = "all";
     let bpmChartInstance = null;
+
+    // Estado da Sessão Guiada (v3.0)
+    let sessionDay = "A"; // "A" | "B" | "C" | "REST"
+    let sessionActive = false;
+    let sessionStepIdx = 0;
+    let sessionCount = 0;
+    let stepSecondsLeft = 300;
+    let stepTimerId = null;
+
+    // Estado de Ritmo-Tema (Capítulos)
+    let rhythmChapterId = "funk";
+    let rhythmLevelIdx = 1; // 0=Nível 1, 1=Nível 2, 2=Nível 3
+
+    function getActiveRhythm() {
+      return RHYTHM_CHAPTERS.find(r => r.id === rhythmChapterId) || RHYTHM_CHAPTERS[2];
+    }
+
+    function getSessionSteps(dayKey) {
+      const weekScale = CAGED_CYCLE[getCurrentWeekIndex()];
+      const rh = getActiveRhythm();
+      if (dayKey === "A") {
+        return [
+          { exId: "mi1", block: "Técnica", mins: 5, title: "Aquecimento cromático", desc: "Escolha 2 padrões (ex.: 1-2-3-4 e 3-2-1-4). Pratique em palhetada alternada e depois em ligados, focando em som limpo.", url: "https://youtu.be/cphif-RR6Qs?t=95", tool: "metronome" },
+          { exId: "md2", block: "Técnica · CAGED", mins: 5, title: `Escala da semana: ${weekScale.key}`, desc: `Toque ${weekScale.key} em duas posições CAGED adjacentes (${weekScale.shapes}) com palhetada alternada e metrônomo.`, url: "https://youtu.be/cphif-RR6Qs?t=133", tool: "fretboard" },
+          { exId: "mi2", block: "Harmonia", mins: 5, title: "Tríades em 3 inversões (cordas 1–2–3)", desc: `Pratique as 3 inversões da tríade principal de ${weekScale.key} ao longo do braço mantendo o som limpo.`, url: "https://youtu.be/cphif-RR6Qs?t=170", tool: "chords" },
+          { exId: "mi2", block: "Harmonia", mins: 5, title: "Progressão de 4 acordes na menor região", desc: `Toque ${weekScale.prog} usando apenas as inversões mais próximas umas das outras.`, url: "https://youtu.be/cphif-RR6Qs?t=201", tool: "chords" },
+          { exId: "mu2", block: "Linguagem & Repertório", mins: 10, title: "Fraseado não linear sobre backing track", desc: `Use as 2 posições CAGED de ${weekScale.key} evitando apenas subir/descer a escala: faça saltos, pausas e repetições.`, url: "https://youtu.be/cphif-RR6Qs?t=238", tool: "fretboard" }
+        ];
+      }
+      if (dayKey === "B") {
+        return [
+          { exId: "ri1", block: `Ritmo · Cap. ${rh.num} ${rh.name}`, mins: 5, title: `${rh.name} — Nível ${rhythmLevelIdx + 1}`, desc: rh.levels[rhythmLevelIdx], url: rh.id === "funk" ? "https://youtu.be/2DIQaWc-hBo?t=20" : "https://youtu.be/cphif-RR6Qs?t=265", tool: "rhythm" },
+          { exId: "md3", block: "Ritmo · Escala", mins: 5, title: "Divisões rítmicas nas 2 posições CAGED", desc: `Em ${weekScale.key}, alterne no mesmo andamento: semínima (1), colcheia (2), tercina (3) e semicolcheia (4).`, url: "https://youtu.be/cphif-RR6Qs?t=332", tool: "metronome" },
+          { exId: "ri3", block: "Harmonia · Braço", mins: 10, title: `Campo harmônico I–VII de ${weekScale.key}`, desc: `Toque todos os graus (${weekScale.chords.join(" · ")}) numa única região CAGED, escolhendo sempre a forma mais próxima.`, url: "https://youtu.be/cphif-RR6Qs?t=360", tool: "chords" },
+          { exId: "ri3", block: "Repertório", mins: 10, title: "Rearranjar música conhecida numa única região", desc: "Escolha uma música que você já conhece e toque todos os acordes na menor extensão possível do braço.", url: "https://youtu.be/cphif-RR6Qs?t=410", tool: "chords" }
+        ];
+      }
+      if (dayKey === "C") {
+        return [
+          { exId: "me3", block: "Técnica · Expressão", mins: 5, title: "Bends precisos nos 4 dedos", desc: "Pratique bends de ½ tom e 1 tom atingindo a nota-alvo. Apoie com os dedos anteriores agrupados no médio, anelar e mínimo.", url: "https://youtu.be/cphif-RR6Qs?t=495", tool: "metronome" },
+          { exId: "me3", block: "Técnica · Expressão", mins: 5, title: "Vibrato controlado em notas longas", desc: "Mantenha largura e afinação constantes entre indicador, médio, anelar e mínimo.", url: "https://youtu.be/cphif-RR6Qs?t=548", tool: "metronome" },
+          { exId: "mu2", block: "Melodia · 2 Cordas", mins: 5, title: `Escala e terças horizontais (${weekScale.key})`, desc: "Percorra a escala apenas nas cordas 1 e 2 e depois toque cada nota junto de sua terça.", url: "https://youtu.be/cphif-RR6Qs?t=570", tool: "fretboard" },
+          { exId: "mu2", block: "Melodia · Criação", mins: 5, title: "Criar melodia de 4–8 compassos em 2 cordas", desc: "Use a limitação das 2 cordas para explorar ritmo, pausas e frases simples e cantáveis.", url: "https://youtu.be/cphif-RR6Qs?t=612", tool: "fretboard" },
+          { exId: "mu3", block: "Ouvido", mins: 5, title: "Tirar trecho curto de ouvido", desc: "Tire um riff, tema ou solo curto sem cifra/tablatura. Grave para ouvir depois com calma.", url: "https://youtu.be/hqdNkcEgvbA?t=455", tool: "none" },
+          { exId: "mu1", block: "Repertório · Composição", mins: 5, title: "Compor riff ou groove com os elementos do dia", desc: "Misture bends, vibrato, terças em 2 cordas (ou o groove em Am do Cacau Santos) em uma ideia curta.", url: "https://youtu.be/QuCUi_S55rg?t=225", tool: "rhythm" }
+        ];
+      }
+      return [];
+    }
 
     // Estado do Mapa do Braço
     let fbTuningKey = "standard";
@@ -483,6 +600,14 @@
         if (s4) customScales = JSON.parse(s4);
         const s5 = localStorage.getItem("guitarra_custom_chords_v1");
         if (s5) customChords = JSON.parse(s5);
+        const s6 = localStorage.getItem("guitarra_session_state_v1");
+        if (s6) {
+          const st = JSON.parse(s6);
+          if (st.sessionDay) sessionDay = st.sessionDay;
+          if (typeof st.sessionCount === "number") sessionCount = st.sessionCount;
+          if (st.rhythmChapterId) rhythmChapterId = st.rhythmChapterId;
+          if (typeof st.rhythmLevelIdx === "number") rhythmLevelIdx = st.rhythmLevelIdx;
+        }
       } catch (e) {}
     }
 
@@ -493,6 +618,7 @@
         localStorage.setItem("guitarra_cycle_start_v1", cycleStartDate);
         localStorage.setItem("guitarra_custom_scales_v1", JSON.stringify(customScales));
         localStorage.setItem("guitarra_custom_chords_v1", JSON.stringify(customChords));
+        localStorage.setItem("guitarra_session_state_v1", JSON.stringify({ sessionDay, sessionCount, rhythmChapterId, rhythmLevelIdx }));
       } catch (e) {}
     }
 
@@ -1169,7 +1295,7 @@
       });
 
       document.getElementById("export-backup").addEventListener("click", () => {
-        const data = { completed, bpmLogs, cycleStartDate, customScales, customChords };
+        const data = { completed, bpmLogs, cycleStartDate, customScales, customChords, sessionDay, sessionCount, rhythmChapterId, rhythmLevelIdx };
         const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
@@ -1191,6 +1317,10 @@
             if (parsed.cycleStartDate) cycleStartDate = parsed.cycleStartDate;
             if (Array.isArray(parsed.customScales)) customScales = parsed.customScales;
             if (Array.isArray(parsed.customChords)) customChords = parsed.customChords;
+            if (parsed.sessionDay) sessionDay = parsed.sessionDay;
+            if (typeof parsed.sessionCount === "number") sessionCount = parsed.sessionCount;
+            if (parsed.rhythmChapterId) rhythmChapterId = parsed.rhythmChapterId;
+            if (typeof parsed.rhythmLevelIdx === "number") rhythmLevelIdx = parsed.rhythmLevelIdx;
             persistState();
             saveProgress();
             updateHeaderBadge();
@@ -1538,6 +1668,352 @@
       }
     }
 
+    function stopStepTimer() {
+      if (stepTimerId) { clearInterval(stepTimerId); stepTimerId = null; }
+    }
+
+    function playStepBeep() {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.frequency.value = 660;
+        gain.gain.setValueAtTime(0.18, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.35);
+        osc.start(); osc.stop(audioCtx.currentTime + 0.36);
+      } catch (e) {}
+    }
+
+    function renderTodayTab(container) {
+      const weekScale = CAGED_CYCLE[getCurrentWeekIndex()];
+      const rh = getActiveRhythm();
+      const steps = getSessionSteps(sessionDay);
+
+      if (sessionActive && sessionDay !== "REST" && steps.length) {
+        if (sessionStepIdx >= steps.length) sessionStepIdx = steps.length - 1;
+        const st = steps[sessionStepIdx];
+        const mm = String(Math.floor(stepSecondsLeft / 60)).padStart(2, "0");
+        const ss = String(stepSecondsLeft % 60).padStart(2, "0");
+        const exLogs = bpmLogs.filter(l => l.exId === st.exId);
+        const lastBpm = exLogs.length ? exLogs[exLogs.length - 1].bpm : bpm;
+
+        container.innerHTML = `
+          <div class="bg-white rounded-xl border-2 border-amber-700 p-5 sm:p-6 shadow-sm space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-stone-200 pb-3">
+              <div>
+                <p class="text-xs font-bold uppercase tracking-wide text-amber-800">${CYCLE_LABELS[sessionDay]} · Passo ${sessionStepIdx + 1} de ${steps.length}</p>
+                <p class="text-[11px] text-zinc-500 mt-0.5">${st.block} · ${st.mins} min</p>
+              </div>
+              <button type="button" id="sess-exit-btn" class="px-3 py-1.5 rounded-lg border border-stone-300 text-xs font-semibold text-zinc-700 hover:bg-stone-100">Sair da sessão</button>
+            </div>
+
+            <div class="space-y-2">
+              <h2 class="text-2xl font-bold text-zinc-900">${st.title}</h2>
+              <p class="text-sm sm:text-base text-zinc-700 leading-relaxed">${st.desc}</p>
+            </div>
+
+            <!-- Cronômetro do passo -->
+            <div class="flex flex-wrap items-center justify-between gap-4 bg-stone-50 border border-stone-200 rounded-xl px-5 py-4">
+              <div>
+                <p class="text-[11px] uppercase font-semibold text-zinc-500">Tempo restante neste passo</p>
+                <p id="step-timer-disp" class="text-4xl font-mono font-bold text-zinc-900">${mm}:${ss}</p>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" id="step-timer-toggle" class="px-4 py-2 rounded-lg bg-amber-700 hover:bg-amber-800 text-white text-sm font-semibold">${stepTimerId ? "Pausar" : "Iniciar"}</button>
+                <button type="button" id="step-timer-reset" class="px-3 py-2 rounded-lg border border-stone-300 bg-white hover:bg-stone-100 text-zinc-700 text-sm font-semibold">Zerar</button>
+              </div>
+            </div>
+
+            <!-- Ferramentas rápidas + Registro BPM -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-4 space-y-2">
+                <p class="text-xs font-bold uppercase text-amber-800">Atalhos deste passo</p>
+                <div class="flex flex-wrap gap-2">
+                  ${st.tool === "fretboard" ? `<button type="button" id="sess-open-fb" class="px-3 py-1.5 rounded-lg bg-zinc-900 text-white text-xs font-semibold">Abrir Mapa do Braço (${weekScale.key})</button>` : ""}
+                  ${st.tool === "chords" ? `<button type="button" id="sess-open-ch" class="px-3 py-1.5 rounded-lg bg-zinc-900 text-white text-xs font-semibold">Abrir Acordes (CAGED)</button>` : ""}
+                  ${st.tool === "rhythm" ? `<button type="button" id="sess-load-rh" class="px-3 py-1.5 rounded-lg bg-zinc-900 text-white text-xs font-semibold">Carregar ${rh.name} no metrônomo</button>` : ""}
+                  <a href="${st.url}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-lg border border-amber-400 bg-white text-amber-900 text-xs font-semibold">▶ Ver trecho do vídeo</a>
+                </div>
+              </div>
+
+              <div class="bg-stone-50 border border-stone-200 rounded-xl p-4 space-y-2">
+                <p class="text-xs font-bold uppercase text-zinc-600">Registrar BPM de hoje</p>
+                <div class="flex items-center gap-2">
+                  <button type="button" id="sess-bpm-minus" class="w-9 h-9 rounded-lg border border-stone-300 bg-white font-bold text-zinc-800">-2</button>
+                  <input id="sess-bpm-input" type="number" min="30" max="240" value="${lastBpm}" class="w-20 text-center px-2 py-1.5 rounded-lg border border-stone-300 bg-white font-mono font-bold text-sm">
+                  <button type="button" id="sess-bpm-plus" class="w-9 h-9 rounded-lg border border-stone-300 bg-white font-bold text-zinc-800">+2</button>
+                  <button type="button" id="sess-bpm-save" class="px-3 py-2 rounded-lg bg-amber-700 hover:bg-amber-800 text-white text-xs font-semibold">Salvar</button>
+                </div>
+                <p id="sess-bpm-msg" class="text-[11px] font-semibold text-emerald-700"></p>
+              </div>
+            </div>
+
+            <!-- Navegação entre passos -->
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-stone-200">
+              <button type="button" id="sess-prev" ${sessionStepIdx === 0 ? "disabled" : ""} class="px-4 py-2 rounded-lg border border-stone-300 bg-white text-sm font-semibold text-zinc-700 disabled:opacity-40">← Anterior</button>
+              <div class="flex gap-1.5">
+                ${steps.map((_, idx) => `<span class="w-2.5 h-2.5 rounded-full ${idx === sessionStepIdx ? "bg-amber-700" : (idx < sessionStepIdx ? "bg-emerald-600" : "bg-stone-300")}"></span>`).join("")}
+              </div>
+              ${sessionStepIdx < steps.length - 1
+                ? `<button type="button" id="sess-next" class="px-4 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-white text-sm font-semibold">Próximo passo →</button>`
+                : `<button type="button" id="sess-finish" class="px-4 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold">Concluir sessão ✓</button>`}
+            </div>
+          </div>`;
+
+        document.getElementById("sess-exit-btn").addEventListener("click", () => {
+          stopStepTimer();
+          sessionActive = false;
+          renderTodayTab(container);
+        });
+        document.getElementById("step-timer-toggle").addEventListener("click", () => {
+          if (stepTimerId) { stopStepTimer(); }
+          else {
+            stepTimerId = setInterval(() => {
+              if (stepSecondsLeft > 0) {
+                stepSecondsLeft--;
+                const el = document.getElementById("step-timer-disp");
+                if (el) el.textContent = `${String(Math.floor(stepSecondsLeft / 60)).padStart(2, "0")}:${String(stepSecondsLeft % 60).padStart(2, "0")}`;
+              } else {
+                stopStepTimer();
+                playStepBeep();
+                renderTodayTab(container);
+              }
+            }, 1000);
+          }
+          renderTodayTab(container);
+        });
+        document.getElementById("step-timer-reset").addEventListener("click", () => {
+          stopStepTimer();
+          stepSecondsLeft = st.mins * 60;
+          renderTodayTab(container);
+        });
+        document.getElementById("sess-prev").addEventListener("click", () => {
+          if (sessionStepIdx > 0) {
+            stopStepTimer();
+            sessionStepIdx--;
+            stepSecondsLeft = steps[sessionStepIdx].mins * 60;
+            renderTodayTab(container);
+          }
+        });
+        const nextBtn = document.getElementById("sess-next");
+        if (nextBtn) {
+          nextBtn.addEventListener("click", () => {
+            stopStepTimer();
+            sessionStepIdx++;
+            stepSecondsLeft = steps[sessionStepIdx].mins * 60;
+            renderTodayTab(container);
+          });
+        }
+        const finishBtn = document.getElementById("sess-finish");
+        if (finishBtn) {
+          finishBtn.addEventListener("click", () => {
+            stopStepTimer();
+            sessionActive = false;
+            sessionStepIdx = 0;
+            sessionCount++;
+            const cur = CYCLE_ORDER.indexOf(sessionDay);
+            sessionDay = CYCLE_ORDER[(cur + 1) % CYCLE_ORDER.length];
+            currentDay = sessionDay === "REST" ? "A" : sessionDay;
+            persistState();
+            renderDayPlan();
+            renderTodayTab(container);
+          });
+        }
+        const openFb = document.getElementById("sess-open-fb");
+        if (openFb) openFb.addEventListener("click", () => { fbRoot = weekScale.rootIdx; fbScaleId = "major"; currentTab = "fretboard"; renderTab(); });
+        const openCh = document.getElementById("sess-open-ch");
+        if (openCh) openCh.addEventListener("click", () => { currentTab = "chords"; renderTab(); });
+        const loadRh = document.getElementById("sess-load-rh");
+        if (loadRh) loadRh.addEventListener("click", () => {
+          groove = [...rh.pattern];
+          bpm = rh.defaultBpm;
+          document.getElementById("bpm-slider").value = bpm;
+          document.getElementById("bpm-value").textContent = `${bpm} BPM`;
+          renderGroove(currentStep);
+          const msg = document.getElementById("sess-bpm-msg");
+          if (msg) msg.textContent = `✓ ${rh.name} (${bpm} BPM) carregado no metrônomo acima!`;
+        });
+        document.getElementById("sess-bpm-minus").addEventListener("click", () => {
+          const inp = document.getElementById("sess-bpm-input");
+          inp.value = Math.max(30, Number(inp.value) - 2);
+        });
+        document.getElementById("sess-bpm-plus").addEventListener("click", () => {
+          const inp = document.getElementById("sess-bpm-input");
+          inp.value = Math.min(240, Number(inp.value) + 2);
+        });
+        document.getElementById("sess-bpm-save").addEventListener("click", () => {
+          const val = Number(document.getElementById("sess-bpm-input").value);
+          if (!val || val < 30 || val > 240) return;
+          bpmLogs.push({ id: Date.now(), exId: st.exId, bpm: val, date: new Date().toISOString().slice(0, 10), note: `Sessão ${sessionDay}` });
+          persistState();
+          const msg = document.getElementById("sess-bpm-msg");
+          if (msg) msg.textContent = `✓ Salvo ${val} BPM no histórico!`;
+        });
+        return;
+      }
+
+      // Visão inicial "Hoje" (antes de iniciar)
+      container.innerHTML = `
+        <div class="bg-white rounded-xl border border-stone-200 p-5 sm:p-6 shadow-sm space-y-5">
+          <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <div>
+              <p class="text-xs font-bold uppercase tracking-wider text-amber-800">Sessão Guiada · Peterson Brito + Pedro Bernardi</p>
+              <h2 class="text-2xl font-bold text-zinc-900 mt-0.5">${CYCLE_LABELS[sessionDay]}</h2>
+              <p class="text-sm text-zinc-600 mt-1">
+                Escala da semana: <strong>${weekScale.key}</strong> · Ritmo-tema: <strong>Cap. ${rh.num} ${rh.name} (Nível ${rhythmLevelIdx + 1})</strong> · Sessões concluídas: <strong>${sessionCount}</strong>
+              </p>
+            </div>
+            ${sessionDay !== "REST"
+              ? `<button type="button" id="today-start-btn" class="px-6 py-3 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-sm sm:text-base font-bold shadow-sm whitespace-nowrap">▶ Iniciar Estudo de Hoje</button>`
+              : `<button type="button" id="today-skip-rest" class="px-5 py-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white text-sm font-bold whitespace-nowrap">Ir para o Dia A →</button>`}
+          </div>
+
+          <!-- Seletor do Ciclo -->
+          <div class="flex flex-wrap gap-2">
+            ${CYCLE_ORDER.map(d => `
+              <button type="button" data-sess-day="${d}" class="sess-day-pill px-3.5 py-1.5 rounded-lg border text-xs font-semibold transition ${sessionDay === d ? "bg-zinc-900 text-white border-zinc-900" : "bg-stone-50 text-zinc-700 border-stone-300 hover:bg-white"}">${d === "REST" ? "Descanso" : "Dia " + d}</button>
+            `).join("")}
+            <button type="button" id="today-open-rhythms" class="ml-auto px-3.5 py-1.5 rounded-lg border border-amber-400 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-semibold">Trocar Ritmo-Tema →</button>
+          </div>
+
+          <!-- Lista dos passos de hoje -->
+          ${sessionDay === "REST"
+            ? `<div class="bg-stone-50 border border-stone-200 rounded-xl p-5 text-sm text-zinc-700">
+                 Hoje é <strong>dia de descanso</strong> (como no ciclo de academia do Pedro Bernardi). Toque livremente o que der vontade, ou descanse as mãos para voltar com constância no <strong>Dia A</strong>.
+               </div>`
+            : `<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                 ${steps.map((st, idx) => `
+                   <div class="p-4 rounded-xl border border-stone-200 bg-stone-50 flex flex-col justify-between gap-2">
+                     <div>
+                       <div class="flex items-center justify-between text-[11px] font-bold uppercase text-amber-800">
+                         <span>Passo ${idx + 1} · ${st.block}</span>
+                         <span>${st.mins} min</span>
+                       </div>
+                       <h3 class="text-sm font-bold text-zinc-900 mt-1">${st.title}</h3>
+                       <p class="text-xs text-zinc-600 mt-1 leading-relaxed">${st.desc}</p>
+                     </div>
+                   </div>`).join("")}
+               </div>`}
+
+          <!-- Resumo de disciplinas (tabela Peterson Brito) -->
+          <div class="pt-3 border-t border-stone-200">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-zinc-500 mb-2">Visão Geral das Disciplinas (30 min/dia · Ciclo A / B / C)</h3>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-stone-300 text-zinc-600">
+                    <th class="py-1.5 pr-3">Disciplina</th>
+                    <th class="py-1.5 pr-3">Dia A</th>
+                    <th class="py-1.5 pr-3">Dia B</th>
+                    <th class="py-1.5">Dia C</th>
+                  </tr>
+                </thead>
+                <tbody class="text-zinc-700">
+                  <tr class="border-b border-stone-200"><td class="py-1.5 pr-3 font-semibold">Técnica / Expressão</td><td class="py-1.5 pr-3">10 min</td><td class="py-1.5 pr-3">—</td><td class="py-1.5">10 min</td></tr>
+                  <tr class="border-b border-stone-200"><td class="py-1.5 pr-3 font-semibold">Ritmo / Subdivisão</td><td class="py-1.5 pr-3">—</td><td class="py-1.5 pr-3">10 min</td><td class="py-1.5">—</td></tr>
+                  <tr class="border-b border-stone-200"><td class="py-1.5 pr-3 font-semibold">Harmonia / Braço</td><td class="py-1.5 pr-3">10 min</td><td class="py-1.5 pr-3">10 min</td><td class="py-1.5">10 min</td></tr>
+                  <tr><td class="py-1.5 pr-3 font-semibold">Repertório / Ouvido / Groove</td><td class="py-1.5 pr-3">10 min</td><td class="py-1.5 pr-3">10 min</td><td class="py-1.5">10 min</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>`;
+
+      container.querySelectorAll(".sess-day-pill").forEach(btn => {
+        btn.addEventListener("click", () => {
+          sessionDay = btn.dataset.sessDay;
+          if (sessionDay !== "REST") { currentDay = sessionDay; renderDayPlan(); }
+          persistState();
+          renderTodayTab(container);
+        });
+      });
+      const startBtn = document.getElementById("today-start-btn");
+      if (startBtn) {
+        startBtn.addEventListener("click", () => {
+          sessionActive = true;
+          sessionStepIdx = 0;
+          stepSecondsLeft = steps[0].mins * 60;
+          renderTodayTab(container);
+        });
+      }
+      const skipBtn = document.getElementById("today-skip-rest");
+      if (skipBtn) {
+        skipBtn.addEventListener("click", () => {
+          sessionDay = "A";
+          currentDay = "A";
+          persistState();
+          renderDayPlan();
+          renderTodayTab(container);
+        });
+      }
+      document.getElementById("today-open-rhythms").addEventListener("click", () => {
+        currentTab = "rhythms";
+        renderTab();
+      });
+    }
+
+    function renderRhythmsTab(container) {
+      container.innerHTML = `
+        <div class="bg-white rounded-xl border border-stone-200 p-5 shadow-sm space-y-4">
+          <div>
+            <h2 class="text-xl font-bold text-zinc-900">Ritmos em Capítulos (do simples ao complexo)</h2>
+            <p class="text-sm text-zinc-600">Escolha o seu <strong>Ritmo-Tema</strong> e o nível atual. Ele é carregado automaticamente no <strong>Dia B</strong> da Sessão Guiada e no metrônomo lá em cima.</p>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            ${RHYTHM_CHAPTERS.map(ch => {
+              const isActive = ch.id === rhythmChapterId;
+              return `
+                <article class="rounded-xl border p-5 flex flex-col justify-between gap-4 ${isActive ? "border-amber-700 bg-amber-50/50 ring-2 ring-amber-600/20" : "border-stone-200 bg-stone-50"}">
+                  <div class="space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="text-[11px] font-bold uppercase text-amber-800">Capítulo ${ch.num} · ${ch.subdiv}</span>
+                      ${isActive ? `<span class="px-2 py-0.5 rounded bg-amber-700 text-white text-[10px] font-bold">ATIVO</span>` : ""}
+                    </div>
+                    <h3 class="text-lg font-bold text-zinc-900">${ch.name}</h3>
+                    <p class="text-[11px] text-zinc-500">${ch.source}</p>
+                    <div class="space-y-1.5 pt-1">
+                      ${ch.levels.map((lv, li) => {
+                        const lvOn = isActive && rhythmLevelIdx === li;
+                        return `
+                          <button type="button" data-rh-id="${ch.id}" data-rh-lv="${li}" class="rh-level-btn w-full text-left p-2.5 rounded-lg border text-xs transition ${lvOn ? "bg-zinc-900 text-white border-zinc-900" : "bg-white text-zinc-700 border-stone-200 hover:border-amber-400"}">
+                            ${lv}
+                          </button>`;
+                      }).join("")}
+                    </div>
+                  </div>
+                  <div class="flex flex-wrap gap-2">
+                    <button type="button" data-rh-load="${ch.id}" class="rh-load-btn flex-1 px-3 py-2 rounded-lg bg-amber-700 hover:bg-amber-800 text-white text-xs font-semibold">Carregar no metrônomo (${ch.defaultBpm} BPM)</button>
+                  </div>
+                </article>`;
+            }).join("")}
+          </div>
+        </div>`;
+
+      container.querySelectorAll(".rh-level-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          rhythmChapterId = btn.dataset.rhId;
+          rhythmLevelIdx = Number(btn.dataset.rhLv);
+          persistState();
+          renderRhythmsTab(container);
+        });
+      });
+      container.querySelectorAll(".rh-load-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const ch = RHYTHM_CHAPTERS.find(r => r.id === btn.dataset.rhLoad);
+          if (!ch) return;
+          rhythmChapterId = ch.id;
+          groove = [...ch.pattern];
+          bpm = ch.defaultBpm;
+          document.getElementById("bpm-slider").value = bpm;
+          document.getElementById("bpm-value").textContent = `${bpm} BPM`;
+          persistState();
+          renderGroove(currentStep);
+          renderRhythmsTab(container);
+        });
+      });
+    }
+
     function renderTab() {
       document.querySelectorAll(".tab-btn").forEach(btn => {
         const active = btn.dataset.tab === currentTab;
@@ -1547,6 +2023,14 @@
       });
 
       const container = document.getElementById("chapter-content");
+      if (currentTab === "today") {
+        renderTodayTab(container);
+        return;
+      }
+      if (currentTab === "rhythms") {
+        renderRhythmsTab(container);
+        return;
+      }
       if (currentTab === "chords") {
         renderChordsTab(container);
         return;

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'guitarra-30min-v2';
+const CACHE_NAME = 'guitarra-30min-v3';
 const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (event) => {
